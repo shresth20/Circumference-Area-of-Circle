@@ -13,6 +13,8 @@
  *
  *   MathText.write(el, text)  -- empties `el` and fills it with `text`,
  *                                every fraction in it stood up
+ *   MathText.html(text)       -- the same as an escaped HTML string, for
+ *                                markup built by hand (cards, captions)
  *   MathText.has(text)        -- whether a line carries one at all
  *
  * The stacked span reads back as its digits run together ("12"), so a
@@ -35,8 +37,9 @@
     '⅛': ['1', '8'], '⅜': ['3', '8'], '⅝': ['5', '8'], '⅞': ['7', '8']
   };
   /* One glyph, or a word or digits over digits round U+2044 FRACTION SLASH
-     ("3⁄8", "radius⁄2") -- never the ordinary solidus, so "π/2" in prose
-     and "7/6" in a page count are left alone. Either figure may carry a
+     ("3⁄8", "radius⁄2", "22⁄7") -- never the ordinary solidus, so "π/2" in
+     prose and "7/6" in a page count are left alone. The locale spells every
+     fraction meant to be stacked with the fraction slash. Either figure may carry a
      degree sign ("80°⁄360°", the central-angle pages), and a fraction
      held in brackets -- "(radius⁄2)" -- is one token with them, so the
      brackets can be drawn as tall as the stack they hold. A Greek letter
@@ -117,9 +120,21 @@
     return el;
   }
 
+  /* The same, as an HTML string, for a caller that builds markup (a card
+     row, a caption): the text escaped, each fraction a .frac. */
+  var scratch = null;
+  function html(text) {
+    scratch = scratch || document.createElement('span');
+    write(scratch, text);
+    var out = scratch.innerHTML;
+    scratch.textContent = '';
+    return out;
+  }
+
   global.MathText = {
     GLYPHS: GLYPHS,
     has: has,
-    write: write
+    write: write,
+    html: html
   };
 })(window);

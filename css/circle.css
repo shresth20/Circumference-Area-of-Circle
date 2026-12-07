@@ -58,6 +58,9 @@
   transition: stroke .4s ease;
 }
 .cg__arc.is-teal { --c: var(--pg-teal); }
+.cg__arc.is-gold { --c: var(--lime); }
+/* The missing half of a semicircle, shown as a dashed ghost (s5-semi.js). */
+.cg__line.semi-ghost { stroke-width: 4; }
 .cg__arc.is-lit { filter: url(#partGlow); }
 
 /* The unrolled boundary: the same ink as the ring, with its two cut ends. */
@@ -138,36 +141,104 @@
 }
 .cg__measure.is-orange { --c: var(--pg-orange); }
 
-/* The dotted connector from a dock box to the part it names. */
-.cg__pointer {
+/* The callout: an arrow reaching from a word (or a box) to the part it names.
+   The board's own ink, not a colour off the figure -- an annotation is not
+   part of the shape, so an arrow reaching in to a rim is never mistaken for
+   a piece of it. Exactly the circle game's: a dashed shaft (4 on, 4 off,
+   butt caps) with a small open chevron on its end. The shaft is drawn in
+   through a mask (Beats.pointerIn), so the dash pattern here is never
+   touched. The circle game's ink is its dark indigo on a light board; this
+   board is the night sky, so the same role is played by the white. */
+.cg__pointer,
+.cg__pointer-head {
   fill: none;
-  stroke: var(--c, var(--pg-orange));
-  stroke-width: 3;
-  stroke-dasharray: 2 8;
+  stroke: var(--ink);
+  stroke-width: 2.4;
   stroke-linecap: round;
+  stroke-linejoin: round;
   opacity: 0;
 }
-.cg__pointer-head { fill: var(--c, var(--pg-orange)); opacity: 0; }
-.cg__pointer.is-grey, .cg__pointer-head.is-grey { --c: var(--pg-grey); }
-.cg__pointer.is-green, .cg__pointer-head.is-green { --c: var(--pg-green); }
+.cg__pointer {
+  stroke-dasharray: 4 4;
+  stroke-linecap: butt;
+}
+.cg__pointer-mask {
+  fill: none;
+  stroke: #FFFFFF;
+  stroke-width: 12;
+  stroke-linecap: round;
+}
 
-/* A dock box a name is dragged into: dashed while it waits, solid once
-   filled. Drawn in the ink of the part it points at. */
+/* A dock box: the circle game's pill. Dashed and empty while it waits; solid
+   green with a tick once it has its name; red for a beat when it is given the
+   wrong one. The states are classes because they are states the box stays in
+   -- the movement that goes with each is animations.js's. The circle game's
+   box is white with a deep-indigo rim on a light board; on this night sky the
+   same roles are played by a pale glass fill and the moonlit rim. */
 .cg__box {
-  fill: color-mix(in srgb, var(--c, var(--pg-orange)) 12%, transparent);
-  stroke: var(--c, var(--pg-orange));
-  stroke-width: 3;
-  stroke-dasharray: 8 7;
+  fill: color-mix(in srgb, var(--white) 16%, transparent);
+  stroke: var(--cyan);
+  stroke-width: 2.4;
+  stroke-dasharray: 8 6;
   opacity: 0;
-  transition: stroke .2s ease, fill .2s ease, stroke-width .2s ease;
+  cursor: default;
+  transition: stroke .25s ease, fill .25s ease, stroke-width .25s ease;
 }
-.cg__box.is-grey { --c: var(--pg-grey); }
-.cg__box.is-green { --c: var(--pg-green); }
-.cg__box.is-near { stroke: var(--lime); stroke-width: 4; fill: color-mix(in srgb, var(--lime) 22%, transparent); }
-.cg__box.is-filled { stroke-dasharray: none; fill: color-mix(in srgb, var(--c, var(--pg-orange)) 20%, var(--space-1)); }
-.cg__box-text { fill: var(--ink); font-size: 23px; stroke: none; opacity: 0; }
-.cg__box.is-right { stroke: var(--right-border); }
-.cg__box.is-right + .cg__box-text { fill: var(--right-fill); }
+.is-live .cg__box { cursor: pointer; }
+/* A name being carried over it. */
+.cg__box.is-near {
+  fill: color-mix(in srgb, var(--cyan) 30%, transparent);
+  stroke-width: 3.2;
+}
+.cg__box.is-right {
+  fill: color-mix(in srgb, var(--right-fill) 30%, var(--space-1));
+  stroke: var(--right-border);
+  stroke-width: 3.2;
+  stroke-dasharray: none;
+}
+.cg__box.is-wrong {
+  fill: color-mix(in srgb, var(--wrong-fill) 32%, var(--space-1));
+  stroke: var(--wrong-border);
+  stroke-width: 3.2;
+  stroke-dasharray: none;
+}
+.cg__box-text {
+  fill: var(--ink);
+  font-size: 22px;
+  opacity: 0;
+}
+/* The tick beside a right answer. */
+.cg__badge { opacity: 0; }
+.cg__badge-ring { fill: var(--right-border); }
+.cg__badge-tick {
+  fill: none;
+  stroke: #FFFFFF;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The leader from a box to its part: dotted, in the softer ink, so it is
+   plainly a tie and not another line on the circle. Butt caps and a mitred
+   corner: the line runs level out of the box and turns once, sharply, and a
+   round join would put a bead on the corner that is the whole point of the
+   shape. Shown through a mask drawn with the dash trick (Beats.leaderIn),
+   so the mask path is solid, white and wider than the line it reveals. */
+.cg__leader {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 4 7;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+  opacity: 0;
+}
+.cg__leader-mask {
+  fill: none;
+  stroke: #FFFFFF;
+  stroke-width: 8;
+  stroke-linejoin: miter;
+}
 
 /* The ruler: a warm wooden body with ticks and numbers. */
 .cg__ruler-body {
@@ -198,7 +269,7 @@
   stroke-linejoin: round;
   transition: fill .5s ease;
 }
-.cg__sector.is-plain { fill: var(--space-1); fill-opacity: .9; }
+.cg__sector.is-plain { fill: var(--white); fill-opacity: .12; }
 .cg__sector-arc {
   fill: none;
   stroke: var(--c, var(--pg-edge));
@@ -246,7 +317,6 @@
   font-size: 150px;
   text-anchor: middle;
   opacity: 0;
-  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--pg-orange) 60%, transparent));
 }
 
 /* The themed practice figures: the wheel, the pizza, the garden, the bed. */
@@ -344,6 +414,9 @@
 /* A one-line rule: a centred card (left 50%) is otherwise held to half the
    board, which breaks a short sentence over two lines. */
 .card--line { width: max-content; max-width: 90%; }
+/* A definition beside its dock box: held to the board's right margin. */
+.card--def { max-width: 26%; }
+.card--def .card__row { text-align: left; }
 /* A line at the figure's own label size. */
 .card--fig .card__row { font-size: calc(var(--stage-full-w) * .026); }
 /* The big formula plate (C = 2πr, A = πr²): a warm rim, like the theme's
@@ -356,6 +429,32 @@
     0 0 18px 2px color-mix(in srgb, var(--pg-orange) 30%, transparent),
     0 10px 24px var(--shadow-deep);
   padding-inline: 1.2em;
+}
+/* The π rule, built a piece at a time (js/s3-pi.js). Each piece is its own
+   box so it can pop in place; the copy of the big π flies over the board. */
+.pi-rule__bit { display: inline-block; }
+.pi-fly {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--pg-orange);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 2;
+}
+/* Words alone on the board, no plate: the rim, fill and glow taken off,
+   a soft shadow kept so the line still reads over the sky (the π page). */
+.card.card--bare {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.card--bare .card__row {
+  font-size: clamp(20px, min(4.4vh, 2.6vw), 46px);
+  text-shadow: 0 2px 10px var(--shadow-deep), 0 0 2px var(--shadow-deep);
 }
 .card__title {
   margin: 0 0 .2em;
@@ -397,6 +496,8 @@
 .card--formula.is-lit { box-shadow: none; }
 .card--formula.is-lit .card__row { text-shadow: 0 0 14px color-mix(in srgb, var(--lime) 75%, transparent); }
 .card--calc .card__row { font-size: clamp(16px, 3vh, 30px); }
+/* The semicircle's working cards (s5-semi.js): one line per row. */
+.card.semi-card { width: max-content; }
 
 /* A caption: a short chip on the figure ("8 equal pieces"). */
 .caption {
@@ -433,7 +534,7 @@
   box-shadow: 0 var(--edge) 0 var(--pill-wall), 0 0 10px var(--panel-glow-dim);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(12px, 2.2vh, 22px);
+  font-size: clamp(14px, 2.55vh, 25px);
   color: var(--ink);
   cursor: pointer;
   translate: 0 var(--sink);
@@ -445,72 +546,122 @@
 /* ---- The readings beside the π circle ------------------------------------
    Diameter = 7 cm / Circumference = 22 cm / C ÷ D ≈ 3.14, as the slides lay
    them out on the right half. */
+/* The readings beside the circle (js/s3-pi.js): the right half of the board,
+   the four rows centred in it, each row a line of pieces so a word can turn
+   into its value and the rest of the line slide up to it. */
 .pi-read {
   position: absolute;
-  right: 4%;
-  top: 12%;
-  width: 46%;
-  display: grid;
-  gap: clamp(4px, 1.2vh, 12px);
+  left: 52%;
+  right: 3%;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(10px, 3.2vh, 34px);
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(15px, 2.9vh, 30px);
+  font-size: clamp(18px, min(5.2vh, 2.8vw), 54px);
+  line-height: 1.15;
+  pointer-events: none;
+}
+.pi-read__row {
+  display: flex;
+  align-items: baseline;
+  gap: .3em;
+  white-space: nowrap;
+  opacity: 0;
+}
+.pi-read__row > span { display: inline-block; }
+.pi-read__row .k-val, .pi-read__row .pi-v { font-variant-numeric: tabular-nums; }
+.pi-read__row.is-rule { margin-top: .25em; }
+.pi-read__row .is-end { opacity: 0; }
+
+/* The drag guide: a faint dashed ring breathing out from the circle. */
+.cg__ghost {
+  fill: var(--pg-edge);
+  fill-opacity: .07;
+  stroke: var(--pg-edge);
+  stroke-opacity: .45;
+  stroke-width: 3;
+  stroke-dasharray: 8 10;
+  vector-effect: non-scaling-stroke;
   opacity: 0;
   pointer-events: none;
 }
-.pi-read__row { white-space: nowrap; }
-.pi-read__row .k-val { font-variant-numeric: tabular-nums; }
-.pi-read__row.is-rule { margin-top: .4em; }
 
 /* ---- The C / d / C÷d table -------------------------------------------------
    Three tappable columns. Each column is a button holding its header and its
    five values, so the whole column lights, shakes or greens as one thing. */
 .ptable {
+  /* centred on the board without a transform, which GSAP owns */
   position: absolute;
-  left: 50%;
-  top: 6%;
-  transform: translateX(-50%);
+  inset: 0;
+  margin: auto;
+  width: max-content;
+  height: max-content;
   display: flex;
-  border-radius: clamp(10px, 1.8vh, 18px);
+  border-radius: clamp(12px, 2.2vh, 24px);
   border: 3px solid var(--panel-rim);
   background: linear-gradient(180deg, var(--panel-lit) 0%, var(--panel) 100%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cyan) 18%, transparent), 0 0 14px 1px var(--panel-glow-dim), 0 10px 24px var(--shadow-deep);
   overflow: hidden;
   opacity: 0;
+  font-size: clamp(16px, min(4vh, 2.3vw), 42px);
+}
+/* the band behind the row being filled in */
+.ptable__band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  background: color-mix(in srgb, var(--cyan) 16%, transparent);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--cyan) 35%, transparent), inset 0 -2px 0 color-mix(in srgb, var(--cyan) 35%, transparent);
+  opacity: 0;
+  pointer-events: none;
 }
 .ptable__col {
+  position: relative;
   appearance: none;
   margin: 0;
-  padding: 0 clamp(14px, 2vw, 30px);
+  padding: 0 clamp(16px, 2.6vw, 44px) .3em;
   border: 0;
   background: none;
   display: grid;
   font-family: var(--font-display);
+  font-size: inherit;
   color: var(--ink);
   cursor: default;
   pointer-events: none;
-  transition: background .25s ease;
+  transition: background .25s ease, opacity .3s ease;
 }
 .ptable__col + .ptable__col { border-left: 2px solid color-mix(in srgb, var(--cyan) 30%, transparent); }
 .ptable.is-live .ptable__col { pointer-events: auto; cursor: pointer; }
 .ptable.is-live .ptable__col:hover { background: color-mix(in srgb, var(--space-2) 60%, transparent); }
 .ptable__col.is-done { pointer-events: none; cursor: default; }
+.ptable__col.is-hint { background: color-mix(in srgb, var(--lime) 14%, transparent); }
 .ptable__th {
-  padding: .4em .2em .3em;
+  display: block;
+  padding: .45em .2em .35em;
   font-weight: 800;
-  font-size: clamp(13px, 2.4vh, 25px);
+  font-size: 1em;
   color: var(--cyan-soft);
   border-bottom: 2px solid color-mix(in srgb, var(--cyan) 30%, transparent);
   white-space: nowrap;
 }
 .ptable__td {
-  padding: .22em .2em;
+  display: block;
+  padding: .32em .2em;
   font-weight: 700;
-  font-size: clamp(12px, 2.3vh, 24px);
+  font-size: .95em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   opacity: 0;
 }
+/* "22 ÷ 7" is working, a shade quieter; worked out it reads "≈ 3.14" */
+.ptable__td.is-ratio { color: color-mix(in srgb, var(--ink) 72%, transparent); }
+.ptable__td.is-ratio.is-done-calc { color: var(--pg-orange); font-weight: 800; }
 .ptable__col.is-wrong { background: color-mix(in srgb, var(--wrong-border) 30%, transparent) !important; }
 .ptable__col.is-right { background: color-mix(in srgb, var(--right-border) 26%, transparent) !important; }
 .ptable__col.is-right .ptable__th, .ptable__col.is-right .ptable__td { color: var(--right-fill); }
@@ -673,3 +824,190 @@
 
 /* The welcome banner used again on the summary page. */
 .layer .banner { position: absolute; left: 50%; top: 3%; transform: translateX(-50%); opacity: 0; }
+
+/* ---- Deriving C = 2πr (js/s4-formula.js, the lesson's 5th screen) ---------
+   Every piece of the working is a token: a <g> moved by GSAP (x / y) holding
+   one <text> scaled about its middle. Colours name the parts and never change
+   meaning: C / the rim orange, D / the diameter teal, r / the radii pink,
+   π gold. */
+.fd__tok { opacity: 0; pointer-events: none; }
+.fd__txt {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 40px;
+  letter-spacing: .3px;
+  fill: var(--c, var(--ink));
+  paint-order: stroke fill;
+  stroke: color-mix(in srgb, var(--space-0) 70%, transparent);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.fd__tok.is-c    { --c: var(--pg-orange); }
+.fd__tok.is-d    { --c: var(--pg-teal); }
+.fd__tok.is-r    { --c: var(--pg-pink); }
+.fd__tok.is-pi   { --c: var(--lime); }
+.fd__tok.is-soft { --c: var(--ink-soft); }
+.fd__tok.is-note { --c: var(--ink-dim); }
+/* the rule in words under the formula: pure white, no outline */
+.fd__tok.is-plain { --c: var(--white); }
+.fd__tok.is-plain .fd__txt { stroke: none; font-weight: 700; }
+.fd__tok.is-key .fd__txt { font-weight: 700; }
+.fd__tok.is-lit .fd__txt { filter: drop-shadow(0 0 8px var(--c, var(--lime))); }
+/* the copy being carried: lifted off the board */
+.fd__tok.is-held .fd__txt { filter: drop-shadow(0 8px 6px var(--shadow-deep)) drop-shadow(0 0 6px var(--c, var(--lime))); }
+/* the letter on the circle, waiting to be picked up */
+.fd__tok.is-grabbable .fd__txt { animation: text-glow 1.2s ease-in-out infinite; }
+
+/* the grab area round that letter */
+.fd__hit { fill: transparent; stroke: none; outline: none; pointer-events: none; }
+.is-live .fd__hit { pointer-events: all; cursor: grab; }
+.is-live .fd__hit:active { cursor: grabbing; }
+.fd__hit:focus-visible { stroke: var(--lime); stroke-width: 3; stroke-dasharray: 5 5; }
+
+/* the rim traced in orange: flat, never glowing -- not even while it pulses */
+.cg__arc.fd__rim,
+.cg__arc.fd__rim.is-pulsing { filter: none; }
+.cg__line.is-pink { --c: var(--pg-pink); }
+.cg__label.is-pink { --c: var(--pg-pink); }
+
+/* the pen running round the rim */
+.fd__tip { fill: var(--pg-orange); stroke: var(--white); stroke-width: 2.4; opacity: 0; }
+
+/* the right half: the working panel */
+.fd__panel {
+  fill: color-mix(in srgb, var(--space-1) 55%, transparent);
+  stroke: color-mix(in srgb, var(--cyan) 45%, transparent);
+  stroke-width: 2;
+  opacity: 0;
+}
+/* the fraction's bar */
+.cg__line.fd__bar { --c: var(--ink); stroke-width: 4; }
+
+/* the two boxes of the fraction, in the colour of the letter each takes */
+.fd__slot.is-c { stroke: var(--pg-orange); fill: color-mix(in srgb, var(--pg-orange) 12%, transparent); }
+.fd__slot.is-d { stroke: var(--pg-teal);   fill: color-mix(in srgb, var(--pg-teal) 12%, transparent); }
+.fd__slot.is-near { stroke: var(--lime); stroke-width: 4; fill: color-mix(in srgb, var(--lime) 22%, transparent); }
+/* the box waiting for its letter: breathes, by transform only */
+.fd__slot.is-asking {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fd-ask 1.2s ease-in-out infinite;
+}
+@keyframes fd-ask {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.08); }
+}
+
+/* ---- The guided calculation (page 3 of the 5th screen) --------------------
+   Plain lines of type on the right half of the board -- no card behind
+   them -- one short question per line, the blanks the shared dropdown. */
+.gw {
+  position: absolute;
+  left: 52%;
+  top: 7%;
+  width: 46%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--stage-full-w) * .016);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: calc(var(--stage-full-w) * .03);
+  color: var(--ink);
+  pointer-events: auto;
+}
+.gw__row {
+  display: flex;
+  align-items: center;
+  gap: .32em;
+  white-space: nowrap;
+  text-shadow: 0 2px 10px var(--shadow-deep);
+}
+/* the working begins: a breath of space above it */
+.gw__row.is-work { margin-top: calc(var(--stage-full-w) * .02); }
+.gw__bit { display: inline-block; }
+.gw__bit.is-op { color: var(--ink-soft); }
+.gw__bit.is-c, .gw__fly.is-c { color: var(--pg-orange); }
+.gw__bit.is-r, .gw__fly.is-r { color: var(--pg-pink); }
+.gw__bit.is-pi, .gw__fly.is-pi { color: var(--lime); }
+/* the copy of an answer travelling into the formula */
+.gw__fly {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: calc(var(--stage-full-w) * .03);
+  white-space: nowrap;
+  text-shadow: 0 0 10px currentColor, 0 4px 10px var(--shadow-deep);
+  pointer-events: none;
+  z-index: 4;
+}
+/* The blank, waiting: a light lavender face with a gold rim, so it stands
+   clear of the night sky instead of sinking into it. */
+.gw .dropdown__btn {
+  font-size: .9em;
+  background: var(--moonbeam-soft);
+  border-color: var(--gold);
+  color: var(--page-bg);
+  box-shadow: 0 4px 0 var(--moonbeam-deep), 0 8px 16px var(--shadow-deep);
+  text-shadow: none;
+  transition: border-color .25s ease, color .25s ease, box-shadow .25s ease, background-color .3s ease;
+}
+.gw .dropdown__btn.is-asking { animation: gw-ask 1.4s ease-in-out infinite; }
+@keyframes gw-ask {
+  0%, 100% { box-shadow: 0 4px 0 var(--moonbeam-deep), 0 8px 16px var(--shadow-deep); }
+  50%      { box-shadow: 0 4px 0 var(--moonbeam-deep), 0 0 18px 3px color-mix(in srgb, var(--gold) 70%, transparent); }
+}
+.gw .dropdown__btn.is-wrong {
+  background: color-mix(in srgb, var(--wrong-fill) 22%, var(--white));
+  border-color: var(--wrong-border);
+  color: var(--wrong-border);
+  box-shadow: 0 4px 0 var(--wrong-border);
+}
+/* its list of choices, in the same light colours */
+.gw .dropdown__list {
+  background: var(--moonbeam-soft);
+  border-color: var(--gold);
+  box-shadow: 0 10px 24px var(--shadow-deep);
+}
+.gw .dropdown__item { color: var(--page-bg); text-shadow: none; }
+.gw .dropdown__item:hover,
+.gw .dropdown__item.is-focus { background: var(--gold-soft); color: var(--button-text); }
+/* no tick on this page */
+.gw .dropdown__tick,
+.gw .dropdown__btn.is-right .dropdown__tick { display: none; }
+/* Right! First the green effect: a mint face, green rim and a green glow
+   (with the widget's pulse and chime) ... */
+.gw .dropdown__btn.is-right {
+  background: color-mix(in srgb, var(--right-fill) 30%, var(--white));
+  border-color: var(--right-border);
+  color: color-mix(in srgb, var(--right-border) 55%, black);
+  box-shadow: 0 4px 0 var(--right-border), 0 0 18px 3px color-mix(in srgb, var(--right-fill) 60%, transparent);
+}
+/* ... then, a beat later (js: askThenSettle), the box fades away: no face,
+   no rim, no glow, no arrow -- just the answer as plain type, in its row's
+   colour. Colours fade by transition; the answer's move is a Flip. */
+.gw .dropdown.is-settled .dropdown__btn,
+.gw .dropdown.is-settled .dropdown__btn.is-right {
+  min-width: 0;
+  padding-inline: 0;
+  font-size: 1em;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  text-shadow: 0 2px 10px var(--shadow-deep);
+}
+.gw .dropdown.is-settled .chev { display: none; }
+.gw__row.is-c .dropdown.is-settled .dropdown__btn  { color: var(--pg-orange); }
+.gw__row.is-r .dropdown.is-settled .dropdown__btn  { color: var(--pg-pink); }
+.gw__row.is-pi .dropdown.is-settled .dropdown__btn { color: var(--lime); }
+/* the questions near the top open their list downwards, over the empty
+   space below, instead of up into the bird's line */
+.gw .dropdown.is-down .dropdown__list { top: calc(100% + 6px); bottom: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fd__slot.is-asking,
+  .fd__tok.is-grabbable .fd__txt { animation: none; }
+}

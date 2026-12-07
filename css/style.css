@@ -1,6 +1,6 @@
 /* ==========================================================================
    Circumference & Area of a Circle -- base layer: the desert night theme
-   A moonlit desert (assets/images/bg.png): an indigo sky full of stars, a
+   A moonlit desert (assets/images/background.png): an indigo sky full of stars, a
    full moon, purple dunes, a cactus and warm rocks. The board floats on the
    sky as a dark glass panel with a moonlit rim; Swiftee stands on the sand.
    Every colour below is a token; no scene writes a raw hex value.
@@ -54,6 +54,7 @@
   --pg-orange:      #FF9D45;   /* the radius, the circumference lit          */
   --pg-orange-deep: #E0761F;
   --pg-purple:      #C98CFF;   /* a neutral second ink                       */
+  --pg-pink:        #FF6FB1;   /* the radii of the C = 2πr page: clear on blue */
   --pg-grey:        #ACB6E8;   /* a quiet line                               */
   --pg-green:       #7CE08A;   /* the garden bed                             */
   --pg-green-deep:  #3DAE5A;
@@ -117,7 +118,7 @@
   --font-display: "Baloo 2", system-ui, sans-serif;
   --font-body: "Baloo 2", system-ui, sans-serif;
 
-  --art-page: url("../assets/images/bg.png");
+  --art-page: url("../assets/images/background.png");
 
   /* ---- stacking ---------------------------------------------------------- */
   --z-stars: 0;
@@ -170,6 +171,9 @@ body {
   z-index: var(--z-stars);
   pointer-events: none;
   overflow: hidden;
+  /* where the sky ends in the page art (it covers the window, centred): the
+     dunes start ~43% down the art, so stars stay above that line */
+  --sky-bot: max(0px, calc(50dvh + (.42 - .5) * max(100vw * .5628, 100dvh)));
 }
 .stars__dot {
   position: absolute;
@@ -439,7 +443,7 @@ body {
     0 calc(var(--edge) + 3px) 10px var(--shadow-soft);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(13px, min(3vh, 1.9vw), 26px);
+  font-size: clamp(15px, min(3.45vh, 2.2vw), 30px);
   line-height: 1.1;
   letter-spacing: .3px;
   color: var(--ink);
@@ -454,7 +458,7 @@ body {
   justify-content: center;
   min-height: 2.4em;
   padding-inline: 1.3em;
-  font-size: clamp(14px, min(3.1vh, 2.1vw), 27px);
+  font-size: clamp(16px, min(3.6vh, 2.4vw), 31px);
 }
 .chip:hover, .choice:hover { filter: brightness(1.12); }
 .chip:focus-visible, .choice:focus-visible { outline: none; border-color: var(--lime); }
@@ -489,14 +493,17 @@ body {
 .choice.is-struck { opacity: .45; pointer-events: none; cursor: default; }
 
 /* ---- A fraction stood up (mathtext.js) ---------------------------------- */
+/* A fraction set as on paper (and as LaTeX sets one): the numerator over
+   the denominator, a bar between, centred on the line's middle. The line
+   it sits in is let grow to hold it, so it never runs into the next. */
 .frac {
   display: inline-flex; flex-direction: column; justify-content: center; align-items: stretch;
-  vertical-align: middle; height: .9em; margin: 0 .1em 0 .04em;
+  vertical-align: middle; margin: .08em .12em .08em .06em;
   font-weight: 800; line-height: 1; letter-spacing: 0; text-align: center; white-space: nowrap;
 }
-.frac__n, .frac__d { display: block; padding: 0 .14em; font-size: .7em; }
-.frac__n { padding-bottom: .08em; }
-.frac__d { padding-top: .1em; border-top: .12em solid currentColor; }
+.frac__n, .frac__d { display: block; padding: 0 .16em; font-size: .82em; }
+.frac__n { padding-bottom: .1em; }
+.frac__d { padding-top: .1em; border-top: .09em solid currentColor; }
 
 /* ==========================================================================
    Continue, and the end's two buttons
@@ -592,7 +599,7 @@ body {
      That art covers the whole window (body, center / cover) while the
      frame is a centred 16:9 box, so the ground sits at a different height
      in the frame for every window shape -- worked out here from:
-       --art-ratio   the art's height / width (bg.png is 1672 x 941)
+       --art-ratio   the art's height / width (background.png is 1671 x 941)
        --ground-y    the ground line, as a fraction of the art's height
        --foot-pad    the sprite's clear space under its feet, x frame height
      The ground is held inside the window, for a very wide one that crops it. */
@@ -718,8 +725,8 @@ body {
   flex: none;
   white-space: nowrap;
   pointer-events: auto;
-  font-size: clamp(12px, 3.8cqw, 26px);
-  padding: .36em .95em .42em;
+  font-size: clamp(14px, 4.4cqw, 30px);
+  padding: .4em 1.05em .46em;
 }
 .perch__answers .choice.is-done { pointer-events: none; }
 .perch__answers.is-hearing .choice { pointer-events: none; }
@@ -730,6 +737,13 @@ body {
   pointer-events: none;
 }
 .perch__answers > .card { position: relative; }
+/* The semicircle's questions (s5-semi.js): the answers lifted toward the
+   bird's feet and centred in the right half of the board. */
+.perch.perch--near .perch__answers {
+  left: 5cqw;
+  right: 5cqw;
+  bottom: 21cqh;
+}
 
 /* The bubble over the bird's head, on the perch: a thin rim deepening toward
    the foot, a fill that deepens to the tail's colour, a bevel, a gloss and
@@ -918,35 +932,44 @@ body {
 
 .start-btn {
   grid-row: 2;
-  --edge: 5px;
   --sink: 0px;
-  --glow-board-soft: color-mix(in srgb, var(--lime) 50%, transparent);
-  --glow-board-dim: color-mix(in srgb, var(--lime) 24%, transparent);
+  position: relative;
   translate: 0 var(--sink);
   align-self: center;
   justify-self: center;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(30px, 5.4vh, 44px);
-  line-height: 1.14;
-  letter-spacing: 1.5px;
-  color: var(--next-text);
-  padding: clamp(8px, 1.8vh, 18px) clamp(34px, 5.6vw, 64px);
-  border: 4px solid var(--gold-soft);
-  border-radius: 999px;
-  background: linear-gradient(180deg, var(--next-face-1) 0%, var(--next-face-2) 50%, var(--next-face-3) 100%);
-  box-shadow:
-    0 var(--edge) 0 var(--horizon),
-    0 0 14px 2px var(--glow-board-soft),
-    0 0 36px 12px var(--glow-board-dim),
-    0 calc(var(--edge) + 1px) 2px var(--shadow-soft),
-    0 calc(var(--edge) + 5px) calc(var(--edge) * 2 + 16px) var(--shadow-deep);
+  /* the play button is the picture assets/images/play-btn.png (::after) over
+     a soft golden glow that breathes (::before): transform / opacity only */
+  width: clamp(110px, calc(var(--art-w, 100vw) * .125), 250px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
   cursor: pointer;
   opacity: 0;
   transform: translateY(16px) scale(.9);
-  transition: opacity .42s ease, transform .42s cubic-bezier(.2, .9, .3, 1.4), box-shadow .18s ease, filter .18s ease;
+  transition: opacity .42s ease, transform .42s cubic-bezier(.2, .9, .3, 1.4), filter .18s ease;
+}
+.start-btn::before {
+  content: "";
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 226, 110, .85) 0%, rgba(255, 196, 50, .45) 38%, rgba(255, 170, 30, 0) 66%);
+  opacity: .6;
+  pointer-events: none;
+}
+.start-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../assets/images/play-btn.png") center / contain no-repeat;
+  filter: drop-shadow(0 6px 8px rgba(10, 8, 50, .45));
+  pointer-events: none;
 }
 .start-btn[hidden] { display: none; }
-.start-btn.in { opacity: 1; transform: none; animation: start-pulse 2.1s ease-in-out .5s infinite; }
-.start-btn.in:hover, .start-btn.in:focus-visible { animation-play-state: paused; filter: brightness(1.06); outline: none; }
+.start-btn.in { opacity: 1; transform: none; }
+.start-btn.in::before { animation: start-glow 2.4s ease-in-out infinite; }
+.start-btn.in:hover, .start-btn.in:focus-visible { filter: brightness(1.08); outline: none; }
+.start-btn.in:focus-visible::after { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 6px #fff); }
 .start-btn.is-3d { transition: opacity .42s ease, transform .42s cubic-bezier(.2, .9, .3, 1.4), filter .18s ease; }

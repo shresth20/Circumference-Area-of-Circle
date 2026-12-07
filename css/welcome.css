@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Welcome -- the desert night itself (assets/images/bg.png, already on the
+   Welcome -- the desert night itself (assets/images/welcome.png, already on the
    page) with the title plate on the open sky, the bird waving on the sand
    below, and life laid over it by js/welcome.js: a halo breathing round the
    moon, shooting stars across the open sky. Everything placed in % of the
@@ -20,30 +20,31 @@
   margin-left: calc(var(--art-w) / -2);
   top: calc((100dvh - var(--art-h)) / 2);
 }
-.welcome__art { overflow: hidden; pointer-events: none; }
+.welcome__art {
+  overflow: hidden;
+  pointer-events: none;
+  background: url("../assets/images/welcome.png") center / 100% 100% no-repeat;
+}
 .welcome__stage { pointer-events: none; }
 
 .welcome__scene { position: absolute; inset: 0; }
 
 /* ---- The title plate, high on the sky beside the moon --------------------- */
 .welcome__title {
+  /* the title is painted into welcome.png; this h1 stays for screen readers */
   position: absolute;
-  left: 50%;
-  top: 18%;
-  transform: translateX(-50%);
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
   pointer-events: none;
-  animation: title-in .7s cubic-bezier(.2, .8, .3, 1) .15s backwards;
-}
-@keyframes title-in {
-  from { opacity: 0; transform: translateX(-50%) translateY(14px) scale(.96); }
-  to   { opacity: 1; transform: translateX(-50%); }
 }
 
-/* ---- Loading line and Start, on the open sand under the title ------------- */
+/* ---- Loading line and Start, in the open sky just above the book --------- */
 .welcome__cta {
   position: absolute;
   left: 50%;
-  top: 56%;
+  top: 60.5%;
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
@@ -53,12 +54,12 @@
 .welcome__cta > .start-btn { grid-area: 1 / 1; }
 
 /* ---- the layers (js/welcome.js) ------------------------------------------ */
-/* the moon's halo, breathing: bg.png's moon is at (1456, 128), r ~ 78px */
+/* the moon's halo, breathing: welcome.png's moon is at (1495, 120), r ~ 45px */
 .wfx-halo {
   position: absolute;
-  left: 87.1%;
-  top: 13.6%;
-  width: 16%;
+  left: 89.4%;
+  top: 12.8%;
+  width: 10%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
@@ -97,5 +98,4 @@
 
 @media (prefers-reduced-motion: reduce) {
   .wfx-spark, .wfx-mover, .wfx-halo { display: none; }
-  .welcome__title { animation: none; }
 }

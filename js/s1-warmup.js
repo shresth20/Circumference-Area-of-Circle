@@ -3,15 +3,15 @@
  * --------------------------------------------------------------------------
  * The circle game's opening, replayed as a recall (deck pages 9-14):
  *
- * Page 1. The board opens and the circle is drawn by a pen -- the centre
- * dot lands, the green diameter and the orange radius grow on it. A dashed
- * orange box points at the radius; the three names wait in the tray.
- * "Drag the correct name into its box." A wrong name shakes the box amber
- * and slides home while the bird says why; Radius docks, the box turns
- * green, and the definition is set beside it.
+ * The board opens and the circle is drawn by a pen in the middle of the
+ * board -- then, one at a time, the centre dot lands, the green diameter
+ * and the orange radius grow on it. The three names come into the tray.
  *
- * Page 2. A second box, pointing at the diameter, with the two names left.
- * Same flow; then the definition, and Continue.
+ * Then a dashed box at a time, each tied to its part by a dotted leader:
+ * the centre's first, then the diameter's, then the radius's. "Drag the
+ * correct name into its box." A wrong name shakes the box amber and slides
+ * home while the bird says why; the right one docks, the box turns green,
+ * and the bird says the definition on the header. Then Continue.
  * ========================================================================== */
 (function (global) {
   'use strict';
@@ -23,19 +23,24 @@
   var BEAT = K.BEAT, SHORT = K.SHORT;
 
   /* ---- the layout ------------------------------------------------------------
-     The circle on the left; the two dock boxes on the right, the radius's
-     above the diameter's, each with a dotted pointer to its line. */
-  var C0 = { x: 275, y: 222 }, R = 158;
+     The circle in the middle of the board (the figure is 1000 x 420); the
+     three dock boxes stand beside it -- the centre's on the left, level
+     with the centre, the radius's and the diameter's on the right -- each
+     tied to its part by the circle game's dotted leader: level out of the
+     box, one sharp turn, and on to the part. */
+  var C0 = { x: 500, y: 214 }, R = 158;
   var A_RAD = -12 * Math.PI / 180;        /* the radius, to the right        */
   var A_DIA = -118 * Math.PI / 180;       /* the diameter, upper-left end    */
-  var BOX_RAD = { x: 610, y: 118 };
-  var BOX_DIA = { x: 610, y: 330 };
+  var BOX_W = 210, BOX_H = 42;
+  var BOX_CEN = { x: 70, y: C0.y - BOX_H / 2 };   /* top-left corners        */
+  var BOX_RAD = { x: 720, y: 70 };
+  var BOX_DIA = { x: 720, y: 310 };
   var NAMES = ['lblDiameter', 'lblCentre', 'lblRadius'];
 
   var dom = null, group = null, layerNodes = [];
   var s = null, centreDot = null, radius = null, diameter = null;
-  var boxRad = null, boxDia = null, ptrRad = null, ptrDia = null;
-  var radLbl = null, diaLbl = null;
+  var boxCen = null, boxRad = null, boxDia = null;
+  var leadCen = null, leadRad = null, leadDia = null;
 
   function build(kit) {
     dom = kit.dom();
@@ -49,13 +54,19 @@
     diameter = G.line(group, G.polar(C0, R, A_DIA), G.polar(C0, R, A_DIA + Math.PI), { cls: 'is-green' });
     radius = G.line(group, C0, G.polar(C0, R, A_RAD), { cls: 'is-orange' });
     centreDot = G.dot(group, C0, { cls: 'is-blue', r: 6 });
-    /* the boxes and their pointers */
-    boxRad = G.box(group, BOX_RAD, {});
-    ptrRad = G.pointerTo(group, { x: BOX_RAD.x - 100, y: BOX_RAD.y + 14 },
-                         G.add(G.polar(C0, R * 0.55, A_RAD), { x: 0, y: -10 }), {});
-    boxDia = G.box(group, BOX_DIA, { cls: 'is-grey' });
-    ptrDia = G.pointerTo(group, { x: BOX_DIA.x - 100, y: BOX_DIA.y - 10 },
-                         G.add(G.polar(C0, R * 0.62, A_DIA + Math.PI), { x: 12, y: 0 }), { cls: 'is-grey' });
+    /* the leaders first, so a box paints over the end of its own; each
+       is shown through a mask that lives in the group's defs */
+    var defs = G.el('defs', {}, group);
+    var cenTarget = { x: C0.x - 12, y: C0.y };          /* just short of the dot */
+    var radTarget = G.add(G.polar(C0, R * 0.6, A_RAD), { x: 0, y: -2 });
+    var diaTarget = G.lerp(G.polar(C0, R, A_DIA), G.polar(C0, R, A_DIA + Math.PI), 0.82);
+    leadCen = G.leader(group, defs, BOX_CEN, cenTarget, { out: 1 });
+    leadRad = G.leader(group, defs, BOX_RAD, radTarget, { out: -1 });
+    leadDia = G.leader(group, defs, BOX_DIA, diaTarget, { out: -1 });
+    boxCen = G.box(group, BOX_CEN, { w: BOX_W, h: BOX_H });
+    boxRad = G.box(group, BOX_RAD, { w: BOX_W, h: BOX_H });
+    boxDia = G.box(group, BOX_DIA, { w: BOX_W, h: BOX_H });
+    /* boxes and leaders start unseen (circle.css) and come in one at a time */
   }
 
   /* ======================================================================
@@ -81,24 +92,30 @@
 
     function fill(asRight) {
       box.text.textContent = T(rightName);
-      box.rect.classList.add('is-filled', 'is-right');
-      M.set(box.text, { opacity: 1 });
-      if (!asRight) return;
-      Beats.sfx('correct');
+      if (!asRight) { Beats.boxPut(box); return; }
       var q = box.centre;
       K.burstAt(q.x, q.y);
-      K.quiet(Flow.anim(Beats.markRight(box.rect, q.x + ' ' + q.y)));
+      K.quiet(Flow.anim(Beats.boxRight(box)));
     }
+    /* spent at once (a skip answered it) */
     function dockChip(chip) {
       chip.classList.add('is-docked', 'is-done');
       chip.classList.remove('is-picked', 'is-lifted');
+    }
+    /* the chip flies the rest of the way into the box and shrinks out as
+       the word is set inside: the chip becoming the label */
+    function flyChip(chip) {
+      chip.classList.add('is-done');
+      chip.classList.remove('is-picked', 'is-lifted');
+      var c = chip.getBoundingClientRect(), b = boxCentreClient(box);
+      K.quiet(Flow.anim(Beats.chipDock(chip, b.x - (c.left + c.width / 2), b.y - (c.top + c.height / 2))));
     }
     function announce() { dom.gate.dispatchEvent(new MouseEvent('click')); }
 
     function accept(chip) {
       if (done) return;
       done = true; live = false;
-      dockChip(chip);
+      flyChip(chip);
       fill(true);
       announce();
     }
@@ -216,87 +233,92 @@
     }, function (err) { off(); throw err; });
   }
 
-  /* The definition, set beside the box. */
-  function defCard(key, topPct) {
-    var card = W.card(dom.layer, { cls: 'card--msg card--line', left: 70, top: topPct });
-    layerNodes.push(card.el);
-    var row = card.row(T(key));
-    M.set(card.el, { opacity: 1 });
-    return Flow.anim(Beats.cardIn(card.el)).then(function () { return row.show(); });
-  }
-
-  /* ---- page 1: the radius ----------------------------------------------------- */
-  function pageRadius() {
+  /* ---- the circle, drawn in the middle; then its parts one by one ---------- */
+  function drawParts() {
     return K.openBoard()
       .then(function () {
         buildFigure();
-        return Flow.anim(Beats.drawCircle(s, { time: 1.1 }));
+        return Flow.anim(Beats.drawCircle(s, { time: 1.4 }));
       })
-      .then(function () { return Flow.anim(Beats.dotIn(centreDot)); })
-      .then(function () { return Flow.anim(Beats.growLine(diameter, 0.5)); })
-      .then(function () { return Flow.anim(Beats.growLine(radius, 0.45)); })
       .then(function () { return Flow.wait(SHORT); })
-      .then(function () {
-        /* the box and its pointer arrive as the bird asks */
-        var acted = K.onPhrase('w1Drag', 'box', function () {
-          return Promise.all([
-            Flow.anim(Beats.fadeIn([boxRad.rect].concat(ptrRad.parts()), 0.4)),
-            Flow.anim(Beats.partPulse(radius, 2))
-          ]);
-        });
-        return Promise.all([K.say('w1Drag'), acted]);
-      })
-      .then(function () {
-        K.chips(K.buildChips(dom.tray, K.shuffle(NAMES)));
-        return Flow.anim(Beats.trayIn(dom.tray, K.chips()));
-      })
-      .then(function () {
-        return dragInto(boxRad, 'lblRadius', {
-          onWrong: function (name, tries) {
-            if (name === 'lblCentre') return K.say('w1WrongCentre', 'confused');
-            if (name === 'lblDiameter') return K.say('w1WrongDiameter', 'confused');
-            return K.say('w1Hint', 'confused');
-          }
-        });
-      })
-      .then(function () {
-        return Promise.all([K.say('w1Right', 'happy'), defCard('w1Def', 16)]);
-      })
-      .then(function () { return K.autoTurn(900); });
+      .then(function () { return Flow.anim(Beats.dotIn(centreDot)); })
+      .then(function () { return Flow.wait(SHORT); })
+      .then(function () { return Flow.anim(Beats.growLine(diameter, 0.6)); })
+      .then(function () { return Flow.wait(SHORT); })
+      .then(function () { return Flow.anim(Beats.growLine(radius, 0.5)); })
+      .then(function () { return Flow.wait(SHORT); });
   }
 
-  /* ---- page 2: the diameter --------------------------------------------------- */
-  function pageDiameter() {
+  /* ---- the three names come into the tray ----------------------------------- */
+  function namesIn() {
+    K.chips(K.buildChips(dom.tray, K.shuffle(NAMES)));
+    return Flow.anim(Beats.trayIn(dom.tray, K.chips()));
+  }
+
+  /* ---- one box: shown, answered, and its definition said on the header ------ */
+  function boxShow(box, lead) {
+    return Promise.all([
+      Flow.anim(Beats.fadeIn(box.rect, 0.4)),
+      Flow.anim(Beats.leaderIn(lead))
+    ]);
+  }
+  function askBox(o) {
     return Promise.resolve()
       .then(function () {
         var acted = K.onPhrase('w1Drag', 'box', function () {
-          return Promise.all([
-            Flow.anim(Beats.fadeIn([boxDia.rect].concat(ptrDia.parts()), 0.4)),
-            Flow.anim(Beats.partPulse(diameter, 2))
-          ]);
+          return Promise.all([boxShow(o.box, o.lead), o.point ? o.point() : null]);
         });
         return Promise.all([K.say('w1Drag'), acted]);
       })
-      .then(function () {
-        return dragInto(boxDia, 'lblDiameter', {
-          onWrong: function (name) {
-            if (name === 'lblCentre') return K.say('w2WrongCentre', 'confused');
-            return K.say('w2Hint', 'confused');
-          }
-        });
-      })
-      .then(function () {
-        return Promise.all([K.say('w2Right', 'happy'), defCard('w2Def', 62)]);
-      })
-      .then(function () { return Flow.wait(BEAT); })
-      .then(function () { return K.handOver(); })
-      .then(function () {
-        return Flow.anim(Beats.trayOut(dom.tray, K.chips()));
-      });
+      .then(function () { return dragInto(o.box, o.name, { onWrong: o.onWrong }); })
+      .then(function () { return K.say(o.right, 'happy'); })
+      .then(function () { return K.say(o.def); })
+      .then(function () { return Flow.wait(SHORT); });
+  }
+
+  function askCentre() {
+    return askBox({
+      box: boxCen, lead: leadCen, name: 'lblCentre', right: 'wcRight', def: 'wcDef',
+      point: function () { return Flow.anim(Beats.snapDot(centreDot.core)); },
+      onWrong: function (name) {
+        if (name === 'lblRadius') return K.say('wcWrongRadius', 'confused');
+        if (name === 'lblDiameter') return K.say('wcWrongDiameter', 'confused');
+        return K.say('wcHint', 'confused');
+      }
+    });
+  }
+  function askDiameter() {
+    return askBox({
+      box: boxDia, lead: leadDia, name: 'lblDiameter', right: 'w2Right', def: 'w2Def',
+      point: function () { return Flow.anim(Beats.partPulse(diameter, 2)); },
+      onWrong: function (name) {
+        if (name === 'lblRadius') return K.say('w2WrongRadius', 'confused');
+        if (name === 'lblCentre') return K.say('w2WrongCentre', 'confused');
+        return K.say('w2Hint', 'confused');
+      }
+    });
+  }
+  function askRadius() {
+    return askBox({
+      box: boxRad, lead: leadRad, name: 'lblRadius', right: 'w1Right', def: 'w1Def',
+      point: function () { return Flow.anim(Beats.partPulse(radius, 2)); },
+      onWrong: function (name) {
+        if (name === 'lblCentre') return K.say('w1WrongCentre', 'confused');
+        if (name === 'lblDiameter') return K.say('w1WrongDiameter', 'confused');
+        return K.say('w1Hint', 'confused');
+      }
+    });
   }
 
   function sceneWarm() {
-    return pageRadius().then(pageDiameter);
+    return drawParts()
+      .then(namesIn)
+      .then(askCentre)
+      .then(askDiameter)
+      .then(askRadius)
+      .then(function () { return Flow.wait(BEAT); })
+      .then(function () { return K.handOver(); })
+      .then(function () { return Flow.anim(Beats.trayOut(dom.tray, K.chips())); });
   }
 
   function parts() { return [group]; }
@@ -311,8 +333,8 @@
     layerNodes.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
     layerNodes = [];
     s = null; centreDot = null; radius = null; diameter = null;
-    boxRad = null; boxDia = null; ptrRad = null; ptrDia = null;
-    radLbl = null; diaLbl = null;
+    boxCen = null; boxRad = null; boxDia = null;
+    leadCen = null; leadRad = null; leadDia = null;
   }
   function stage() { /* the scene opens the board itself */ }
 

@@ -1,7 +1,7 @@
 /* ==========================================================================
  * welcome.js -- the desert night, brought to life
  * --------------------------------------------------------------------------
- * The welcome screen IS the page art (assets/images/bg.png), untouched:
+ * The welcome screen IS the page art (assets/images/welcome.png), untouched:
  * nothing here redraws it. Every effect is laid over something the picture
  * already has -- a halo breathing round its moon, a few of its stars
  * twinkling brighter, and now and then a shooting star across the open sky.
@@ -19,19 +19,18 @@
   'use strict';
 
   var gsap = global.gsap;
-  var IW = 1672, IH = 941;                       /* bg.png, in px */
+  var IW = 1672, IH = 941;                       /* welcome.png, in px */
 
   /* the stars the picture already has: x, y, size (% of the art's width) */
   var SPARKS = [
-    [208, 42, 2.6], [57, 126, 2.2], [387, 170, 2.4], [585, 72, 2],
-    [771, 185, 2.2], [1012, 58, 2], [1176, 160, 2.2], [1620, 42, 2.4],
-    [1285, 288, 1.8], [940, 300, 1.8], [470, 320, 1.8], [128, 320, 1.8],
-    [680, 245, 1.6], [1540, 330, 1.8], [855, 120, 1.6], [300, 255, 1.6]
+    [205, 42, 3], [80, 152, 2.6], [528, 69, 1.6], [1183, 69, 1.6],
+    [1385, 162, 2], [1578, 268, 2.6], [1483, 341, 1.8], [190, 228, 1.6],
+    [262, 103, 1.2], [168, 162, 1.2], [1110, 40, 1.4], [1640, 190, 1.4]
   ];
   /* shooting stars: from, to -- open sky only, clear of the moon and title */
   var METEORS = [
-    [[620, 40], [360, 170]], [[1240, 60], [1020, 190]],
-    [[210, 90], [60, 210]], [[1120, 300], [930, 380]]
+    [[620, 30], [440, 125]], [[1200, 30], [1030, 110]],
+    [[210, 90], [60, 205]]
   ];
 
   var dom = null, live = [], running = false;
@@ -85,8 +84,8 @@
     /* stars twinkling, each on its own clock */
     dom.sparks.forEach(function (e) {
       gsap.set(e, { xPercent: -50, yPercent: -50, scale: 0.2, opacity: 0, rotation: -30 });
-      var tl = gsap.timeline({ repeat: -1, repeatDelay: rnd(2, 6), delay: rnd(0, 4) });
-      tl.to(e, { scale: 1, opacity: 1, rotation: 0, duration: 0.45, ease: 'power2.out' })
+      var tl = gsap.timeline({ repeat: -1, repeatDelay: rnd(0.4, 2.4), delay: rnd(0, 2.5) });
+      tl.to(e, { scale: 1.15, opacity: 1, rotation: 0, duration: 0.5, ease: 'power2.out' })
         .to(e, { scale: 0.2, opacity: 0, rotation: 30, duration: 0.6, ease: 'power2.in' });
       keep(tl);
     });

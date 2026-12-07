@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title data-i18n="uiTitle">Circumference &amp; Area of a Circle</title>
 
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/circle.css" />
   <link rel="stylesheet" href="css/animations.css" />
@@ -137,7 +138,8 @@
           <span class="loader__line"><span class="loader__fill" id="loaderFill"></span></span>
         </span>
       </div>
-      <button class="start-btn" id="startBtn" type="button" hidden data-i18n="btnStart">Start</button>
+      <button class="start-btn" id="startBtn" type="button" hidden data-i18n-attr="aria-label:btnStart" aria-label="Start">
+      </button>
       </div>
       </div>
     </section>
@@ -174,6 +176,6 @@
   <script src="js/script.js"></script>
   <!-- TEMPORARY: the Back / Skip / Replay page bar (bottom-right). Delete
        this line and js/devnav.js to remove it; nothing else refers to it. -->
-  <!-- <script src="js/devnav.js"></script> -->
+  <script src="js/devnav.js"></script>
 </body>
 </html>

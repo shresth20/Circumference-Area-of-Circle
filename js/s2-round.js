@@ -8,18 +8,22 @@
  * all around?" -- "A ruler can't bend. Let's cut along the circle's
  * boundary and straighten it!" -- "Tap anywhere on the circle's edge to cut
  * it." The tap puts two bright ends on the rim; the cut turns to the top,
- * and the boundary unrolls -- its curvature easing to nothing while its
- * length never changes -- into a straight line along the bottom.
+ * the boundary unrolls -- its curvature easing to nothing while its length
+ * never changes -- into a straight line, and the line glides up to the
+ * middle of the board.
  *
- * Page 2. "Let's measure it." A ruler slides under the line and grows --
- * "Keep the ruler along the line…" -- to its end: "The line is 22 cm long!"
+ * Page 2. "Let's measure it." A ruler comes in under the line and is
+ * swept out smoothly along it -- "Keep the ruler along the line…" -- to its
+ * end: "The line is 22 cm long!"
  *
- * Page 3. The ruler goes; the measure arrows span the line, and a small
- * circle reappears above it: "This line is 22 cm long. So the distance all
- * around the circle is also 22 cm!"
+ * Page 3. The ruler goes; the measure arrows span the line ("This line is
+ * 22 cm long."), then the line rolls back up into the circle, in the middle
+ * of the board -- line and circle are never on the board together -- and
+ * "22 cm all around" points at its rim: "So the distance all around the
+ * circle is also 22 cm!"
  *
- * Page 4. The circle again, whole. The bird hops off the header, walks once
- * around the rim as an orange trace follows it, and names it: "The distance
+ * Page 4. The circle stays. Its rim is lit orange and named with a label
+ * and a dashed arrow, as the bird says it on the header: "The distance
  * around a circular region is known as its circumference."
  * ========================================================================== */
 (function (global) {
@@ -32,18 +36,25 @@
   var BEAT = K.BEAT, SHORT = K.SHORT, LOOK = K.LOOK;
 
   /* ---- the layout -------------------------------------------------------------
-     The circle in the middle; its boundary unrolls to a line through B at
-     the stage's foot. 22 cm at KCM units/cm = 2πR, so R = 22 * KCM / 2π. */
+     The circle in the middle of the board; its boundary unrolls to a line
+     along the circle's foot (B), and the line then glides up to LINE_Y, the
+     board's vertical middle. 22 cm at KCM units/cm = 2πR, so
+     R = 22 * KCM / 2π. */
   var KCM = 40;                                /* figure units per cm        */
   var LINE_LEN = 22 * KCM;                     /* 880 units                  */
   var R = LINE_LEN / G.TAU;                    /* ~140 units                 */
   var C0 = { x: 500, y: 178 };
-  var B = { x: 500, y: C0.y + R + 14 };        /* where the line lands       */
-  var RULER_Y = B.y + 16;
+  var B = { x: 500, y: C0.y + R };             /* where the line unrolls     */
+  var LINE_Y = C0.y;                           /* where it then settles      */
+  var RULER_Y = LINE_Y + 16;
+  var RULER_X = B.x - LINE_LEN / 2;
+  /* the ruler is revealed through a clip that sweeps left to right */
+  var CLIP_X = RULER_X - 10, CLIP_W = LINE_LEN + 30;
 
   var dom = null, group = null, layerNodes = [];
-  var s = null, tape = null, ends = null, arc = null, walkSlot = null;
-  var rulerObj = null, measureMark = null, measureLbl = null, small = null;
+  var s = null, tape = null, ends = null, arc = null;
+  var rulerObj = null, rulerClip = null, measureMark = null, measureLbl = null;
+  var aroundLbl = null, aroundAim = null, nameLbl = null, nameAim = null;
 
   function build(kit) {
     dom = kit.dom();
@@ -142,26 +153,56 @@
     }));
   }
 
+  /* The tape drawn at a stage of its unrolling: t 0 is the circle, t 1 the
+     straight line; `y` is the height of its anchor (the circle's foot, the
+     line's level). */
+  function paintTape(t, y) {
+    var pts = G.unrollPts({ x: B.x, y: y }, R, t, 96);
+    tape.setAttribute('d', G.pathOf(pts, true));
+    var a = pts[0], b = pts[pts.length - 1];
+    ends[0].setAttribute('cx', G.round2(b.x)); ends[0].setAttribute('cy', G.round2(b.y));
+    ends[1].setAttribute('cx', G.round2(a.x)); ends[1].setAttribute('cy', G.round2(a.y));
+  }
+
   /* The boundary unrolls: one tween, the polyline redrawn each frame. */
   function unroll() {
     var run = { t: 0 };
-    function paint() {
-      var pts = G.unrollPts(B, R, run.t, 96);
-      tape.setAttribute('d', G.pathOf(pts, true));
-      var a = pts[0], b = pts[pts.length - 1];
-      ends[0].setAttribute('cx', G.round2(b.x)); ends[0].setAttribute('cy', G.round2(b.y));
-      ends[1].setAttribute('cx', G.round2(a.x)); ends[1].setAttribute('cy', G.round2(a.y));
-    }
     /* the drawn ring gives way to the tape in the same frame */
     M.set(s.ring, { opacity: 0 });
     M.set(tape, { opacity: 1 });
-    /* the tape starts as the circle: its anchor is the circle's bottom */
-    var lift = { y: B.y - (C0.y + R) };        /* tiny settle onto the line  */
-    paint();
+    paintTape(0, B.y);
     return Flow.anim(M.to(run, {
       t: 1, duration: M.dur(1.8), ease: 'power2.inOut',
-      onUpdate: paint
-    })).then(function () { paint(); });
+      onUpdate: function () { paintTape(run.t, B.y); }
+    })).then(function () { paintTape(1, B.y); });
+  }
+
+  /* The straight line glides up to the middle of the board. */
+  function lineToMiddle() {
+    var run = { y: B.y };
+    return Flow.anim(M.to(run, {
+      y: LINE_Y, duration: M.dur(0.9), ease: 'power2.inOut',
+      onUpdate: function () { paintTape(1, run.y); }
+    })).then(function () { paintTape(1, LINE_Y); });
+  }
+
+  /* ...and, later, rolls back up into the circle: as it curls, its anchor
+     sinks from the line's level to the circle's foot, so the circle closes
+     round C0, in the middle of the board. */
+  function rollUp() {
+    var run = { t: 1 };
+    function y() { return LINE_Y + (B.y - LINE_Y) * (1 - run.t); }
+    return Flow.anim(M.to(run, {
+      t: 0, duration: M.dur(1.8), ease: 'power2.inOut',
+      onUpdate: function () { paintTape(run.t, y()); }
+    })).then(function () {
+      paintTape(0, B.y);
+      /* the ring takes over from the tape, whole */
+      s.ring.setAttribute('d', G.circlePath(C0, R));
+      M.set(s.ring, { opacity: 1 });
+      M.set(tape, { opacity: 0 });
+      return Flow.anim(Beats.fadeTo(ends, 0, 0.25));
+    });
   }
 
   function pageCut() {
@@ -179,36 +220,54 @@
       .then(function () { return K.lineAway(); })
       .then(unroll)
       .then(function () { return Flow.wait(SHORT); })
+      .then(lineToMiddle)
+      .then(function () { return Flow.wait(SHORT); })
       .then(function () { return K.autoTurn(600); });
   }
 
-  /* ---- page 2: the ruler ------------------------------------------------------ */
-  function growRuler(from, to, seconds) {
+  /* ---- page 2: the ruler ------------------------------------------------------
+     The whole 22 cm ruler is built at once and shown through a clip whose
+     width is swept by a transform, so it slides out along the line in one
+     smooth stroke; a soft tick sounds as each centimetre comes into view. */
+  function revealFor(n) {
+    return Math.min(1, (10 + n * KCM + 14) / CLIP_W);
+  }
+  function buildRuler() {
+    var defs = G.el('defs', {}, group);
+    var clip = G.el('clipPath', { id: 'roundRulerClip', clipPathUnits: 'userSpaceOnUse' }, defs);
+    rulerClip = G.el('rect', { x: CLIP_X, y: RULER_Y - 8, width: CLIP_W, height: 64 }, clip);
+    rulerObj = G.ruler(group, { x: RULER_X, y: RULER_Y }, KCM, 22, {});
+    rulerObj.g.setAttribute('clip-path', 'url(#roundRulerClip)');
+    M.set(rulerClip, { scaleX: revealFor(0), svgOrigin: CLIP_X + ' ' + RULER_Y });
+  }
+  function growRuler(from, to, seconds, ease) {
     var run = { n: from };
-    var shown = from;
-    rulerObj.set(from);
+    var shown = Math.floor(from);
+    M.set(rulerClip, { scaleX: revealFor(from) });
     return Flow.anim(M.to(run, {
-      n: to, duration: M.dur(seconds), ease: 'power1.inOut',
+      n: to, duration: M.dur(seconds), ease: ease || 'sine.inOut',
       onUpdate: function () {
-        var n = Math.round(run.n);
-        if (n !== shown) { shown = n; rulerObj.set(n); Beats.pop(); }
+        M.set(rulerClip, { scaleX: revealFor(run.n) });
+        var n = Math.floor(run.n + 0.001);
+        if (n !== shown) { shown = n; Beats.pop(); }
       }
-    })).then(function () { rulerObj.set(to); });
+    })).then(function () { M.set(rulerClip, { scaleX: revealFor(to) }); });
   }
   function pageMeasure() {
     return K.say('r3Measure')
       .then(function () {
-        rulerObj = G.ruler(group, { x: B.x - LINE_LEN / 2, y: RULER_Y }, KCM, 3, {});
+        buildRuler();
         return Flow.anim(M.fromTo(rulerObj.g, { opacity: 0, y: 14 },
           { opacity: 1, y: 0, duration: M.dur(0.5), ease: 'power2.out' }));
       })
       .then(function () {
-        var grown = K.onPhrase('r3Keep', 'along', function () { return growRuler(3, 11, 1.2); });
+        var grown = K.onPhrase('r3Keep', 'along', function () {
+          return growRuler(0, 22, 3.2, 'sine.inOut');
+        });
         return Promise.all([K.say('r3Keep'), grown]);
       })
-      .then(function () { return growRuler(11, 22, 1.4); })
       .then(function () {
-        var cap = W.caption(dom.layer, T('lbl22'), { cls: 'is-orange', left: 80, top: 86 });
+        var cap = W.caption(dom.layer, T('lbl22'), { cls: 'is-orange', left: 86, top: 70 });
         layerNodes.push(cap);
         return Promise.all([K.say('r3Is22', 'happy'), Flow.anim(Beats.ruleIn(cap))]);
       })
@@ -216,97 +275,63 @@
       .then(function () { return K.autoTurn(600); });
   }
 
-  /* ---- page 3: so the circle is 22 cm around ---------------------------------- */
+  /* ---- page 3: the line rolls back into the circle: 22 cm all around ------- */
   function pageSame() {
     return Flow.anim(Beats.fadeTo([rulerObj.g].concat(layerNodes), 0, 0.4))
       .then(function () {
         layerNodes.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
         layerNodes = [];
-        measureMark = G.measure(group, { x: B.x - LINE_LEN / 2, y: B.y + 34 }, { x: B.x + LINE_LEN / 2, y: B.y + 34 }, {});
-        measureLbl = G.label(group, T('lbl22'), { at: { x: B.x, y: B.y + 66 } });
-        small = G.circle(group, { x: 430, y: 150 }, 72, {});
-        var smallLbl = G.label(group, T('lblAround'), { cls: 'is-orange', at: { x: 620, y: 150 }, anchor: 'start' });
-        var acted = K.onPhrase('r4Same', 'circle', function () {
-          return Flow.anim(Beats.showCircle(small, { fill: false }))
-            .then(function () { return Flow.anim(Beats.labelIn(smallLbl)); });
-        });
+        rulerObj.g.setAttribute('hidden', '');
+        measureMark = G.measure(group, { x: RULER_X, y: LINE_Y + 34 }, { x: RULER_X + LINE_LEN, y: LINE_Y + 34 }, {});
+        measureLbl = G.label(group, T('lbl22'), { at: { x: B.x, y: LINE_Y + 66 } });
+        aroundLbl = G.label(group, T('lblAround'), { cls: 'is-orange', at: { x: 712, y: 150 }, anchor: 'start' });
+        aroundAim = G.pointerTo(group, { x: 698, y: 150 }, G.polar(C0, R + 8, -0.2), {});
         var marks = K.onPhrase('r4Same', '22 cm long', function () {
           return Promise.all([
             Flow.anim(Beats.fadeIn(measureMark, 0.4)),
             Flow.anim(Beats.labelIn(measureLbl))
           ]);
         });
-        return Promise.all([K.say('r4Same'), acted, marks]);
+        var rolled = K.onPhrase('r4Same', 'So the distance', function () {
+          return marks
+            .then(function () { return Flow.anim(Beats.fadeTo([measureMark, measureLbl], 0, 0.3)); })
+            .then(rollUp)
+            .then(function () { return Flow.anim(Beats.pointerIn(aroundAim)); })
+            .then(function () { return Flow.anim(Beats.labelIn(aroundLbl)); });
+        });
+        return Promise.all([K.say('r4Same'), marks, rolled]);
       })
       .then(function () { return Flow.wait(BEAT); })
       .then(function () { return K.autoTurn(900); });
   }
 
-  /* ---- page 4: the bird walks it round, and it is named ------------------------ */
-  function walkAround() {
-    var mascot = K.mascot();
-    walkSlot = document.createElement('div');
-    walkSlot.className = 'slot';
-    walkSlot.style.left = '0';
-    walkSlot.style.top = '0';
-    walkSlot.style.height = '17%';
-    walkSlot.style.aspectRatio = '1';
-    walkSlot.style.position = 'absolute';
-    dom.layer.appendChild(walkSlot);
-
-    var layerBox = dom.layer.getBoundingClientRect();
-    function place(a) {
-      var rim = clientOf(G.polar(C0, R, a));
-      var w = walkSlot.offsetWidth, h = walkSlot.offsetHeight;
-      M.set(walkSlot, { x: rim.x - layerBox.left - w / 2, y: rim.y - layerBox.top - h * 0.94 });
-    }
-    place(-Math.PI / 2);
-    mascot.placeIn(walkSlot);
-    mascot.el.classList.remove('is-away');
-    mascot.el.hidden = false;
-    mascot.state('happy');
-
-    var run = { t: 0 };
-    var trace = Flow.anim(Beats.growLine(arc, 2.6, 'power1.inOut'));
-    arc.setAttribute('d', G.circlePath(C0, R, -Math.PI / 2));
-    var walked = Flow.anim(M.to(run, {
-      t: 1, duration: M.dur(2.6), ease: 'power1.inOut',
-      onUpdate: function () { place(-Math.PI / 2 + G.TAU * run.t); }
-    }));
-    return Promise.all([walked, trace]).then(function () {
-      mascot.settle();
-    });
-  }
+  /* ---- page 4: the rim lit and named ------------------------------------------ */
   function pageName() {
-    return Flow.anim(Beats.marksOut([tape, ends[0], ends[1], measureMark, measureLbl, small.g].concat(
-        Array.prototype.slice.call(group.querySelectorAll('.cg__label')))))
+    var leftovers = [measureMark, measureLbl, aroundLbl].concat(aroundAim.parts());
+    return Flow.anim(Beats.fadeTo(leftovers, 0, 0.35))
       .then(function () {
-        /* the circle again, whole, in the middle */
-        M.set(s.ring, { opacity: 1 });
+        /* gone for good: a cleared inline opacity must not bring them back */
+        leftovers.concat([tape, ends[0], ends[1]]).forEach(function (e) { if (e && e.setAttribute) e.setAttribute('hidden', ''); });
+        /* the circle stays in the middle, whole */
         s.ring.setAttribute('d', G.circlePath(C0, R));
-        return K.birdAway();
-      })
-      .then(walkAround)
-      .then(function () {
-        /* the bird back to the header; the trace stays lit */
-        if (walkSlot && walkSlot.parentNode) {
-          K.mascot().el.classList.add('is-away');
-          walkSlot.parentNode.removeChild(walkSlot);
-          walkSlot = null;
-        }
-        var card = W.card(dom.layer, { cls: 'card--rule card--line', left: 50, top: 76, centre: true });
-        layerNodes.push(card.el);
-        var row = card.row(T('r6Name'));
-        row.el.innerHTML = W.html(T('r6Name')).replace('circumference',
-          '<span class="k-orange">circumference</span>');
-        M.set(card.el, { opacity: 1 });
-        var acted = K.onPhrase('r6Name', 'circumference', function () {
-          return Promise.all([
-            Flow.anim(Beats.ruleIn(card.el)).then(function () { return row.show(); }),
-            Flow.anim(Beats.partPulse(arc, 2))
-          ]);
+        M.set(s.ring, { opacity: 1 });
+        arc.setAttribute('d', G.circlePath(C0, R, -Math.PI / 2));
+        nameLbl = G.label(group, T('lblCircumference'), { cls: 'is-orange', at: { x: 700, y: 50 }, anchor: 'start' });
+        nameAim = G.pointerTo(group, { x: 686, y: 52 }, G.polar(C0, R + 8, -0.8), {});
+        /* the border lit as "distance around" is said ... */
+        var lit = K.onPhrase('r6Name', 'distance around', function () {
+          return Flow.anim(Beats.growLine(arc, 1.4, 'power1.inOut'))
+            .then(function () { arc.classList.add('is-lit'); });
         });
-        return Promise.all([K.say('r6Name'), acted]);
+        /* ... and named as "circumference" is */
+        var named = K.onPhrase('r6Name', 'circumference', function () {
+          return lit
+            .then(function () { return Flow.anim(Beats.pointerIn(nameAim)); })
+            .then(function () {
+              return Promise.all([Flow.anim(Beats.labelIn(nameLbl)), Flow.anim(Beats.partPulse(arc, 2))]);
+            });
+        });
+        return Promise.all([K.say('r6Name'), lit, named]);
       })
       .then(function () { return Flow.wait(BEAT); })
       .then(function () { return K.handOver(); });
@@ -327,10 +352,9 @@
     group.textContent = '';
     layerNodes.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
     layerNodes = [];
-    if (walkSlot && walkSlot.parentNode) walkSlot.parentNode.removeChild(walkSlot);
-    walkSlot = null;
-    s = null; tape = null; ends = null; arc = null; rulerObj = null;
-    measureMark = null; measureLbl = null; small = null;
+    s = null; tape = null; ends = null; arc = null; rulerObj = null; rulerClip = null;
+    measureMark = null; measureLbl = null;
+    aroundLbl = null; aroundAim = null; nameLbl = null; nameAim = null;
   }
   /* A jump here: the warm-up's figure away; the page draws its own. */
   function stage() {

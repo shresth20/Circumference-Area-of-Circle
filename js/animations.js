@@ -81,6 +81,118 @@
     return tl;
   }
 
+  /* ---- the callout arrow, drawn in -----------------------------------------
+     Two strokes of one pen, in the order a hand makes them: the shaft is
+     drawn from the label's end in toward the part, and the head is put on
+     its tip while the shaft still has a few frames to run -- that overlap is
+     what makes them read as one gesture. The shaft is dashed, and a dashed
+     line cannot be drawn with the dash trick (the trick IS a dash pattern),
+     so it is drawn through a mask: a solid, wider path over the same curve
+     is stroked out from the label, and the dashes show wherever it has
+     reached. The shaft is turned round so its dash pattern starts AT the
+     tip -- a dash always meets the head, whatever the length. */
+  var shaftMasks = 0;
+
+  function reverseQuad(d) {
+    var n = String(d).replace(/[MQ,]/g, ' ').trim().split(/\s+/).map(Number);
+    if (n.length !== 6 || n.some(isNaN)) return d;
+    return 'M' + n[4] + ' ' + n[5] + ' Q' + n[2] + ' ' + n[3] + ' ' + n[0] + ' ' + n[1];
+  }
+  function dashedShaft(arrow) {
+    if (!arrow.__mask) {
+      var svg = arrow.ownerSVGElement;
+      /* a defs of their own, straight under the picture: the first one in
+         it may be inside a section's group, hidden while that section is */
+      var defs = svg.querySelector('#shaftDefs');
+      if (!defs) {
+        defs = svg.insertBefore(document.createElementNS(NS, 'defs'), svg.firstChild);
+        defs.setAttribute('id', 'shaftDefs');
+      }
+      var id = 'shaftMask' + (++shaftMasks);
+      var mask = document.createElementNS(NS, 'mask');
+      mask.setAttribute('id', id);
+      mask.setAttribute('maskUnits', 'userSpaceOnUse');
+      mask.setAttribute('x', -1000); mask.setAttribute('y', -1000);
+      mask.setAttribute('width', 3000); mask.setAttribute('height', 3000);
+      var path = document.createElementNS(NS, 'path');
+      path.setAttribute('class', 'cg__pointer-mask');
+      mask.appendChild(path);
+      defs.appendChild(mask);
+      arrow.setAttribute('mask', 'url(#' + id + ')');
+      arrow.__mask = path;
+    }
+    var d = arrow.getAttribute('d');
+    if (arrow.__rev && d === arrow.__rev) d = arrow.__fwd;
+    arrow.__fwd = d;
+    arrow.__rev = reverseQuad(d);
+    arrow.setAttribute('d', arrow.__rev);
+    arrow.__mask.setAttribute('d', d);
+    return arrow.__mask;
+  }
+  function pointerIn(p, pace) {
+    var k = pace || 1;
+    M.set([p.line, p.head], { opacity: 1 });
+    var reveal = dashedShaft(p.line);
+    var tl = M.timeline({ revert: function () { undash([p.line, p.head, reveal]); } });
+    stroke(tl, reveal, 0, 0.46 * k, 'power2.inOut');
+    stroke(tl, p.head, 0.38 * k, 0.16 * k, 'power2.out');
+    tl.call(pop, null, 0);
+    return tl;
+  }
+
+  /* ---- the dock box and its leader ------------------------------------------ */
+  /* The leader is dotted, and so cannot be drawn with the dash trick; its
+     mask (a solid, wider path over the same line) is stroked out from the
+     box instead, and the dots show wherever it has reached. */
+  function leaderIn(l) {
+    M.set(l.line, { opacity: 1 });
+    var tl = M.timeline({ revert: function () { undash([l.mask]); } });
+    stroke(tl, l.mask, 0.14, 0.52, 'power1.inOut');
+    return tl;
+  }
+
+  /* A name dropped in the right box: it flies the rest of the way into the
+     box and shrinks out as the word is set inside -- the chip becoming the
+     label. dx/dy are how far the box's centre is from the chip's, measured
+     by the caller on screen. */
+  function chipDock(chip, dx, dy) {
+    var x = global.gsap.getProperty(chip, 'x') || 0;
+    var y = global.gsap.getProperty(chip, 'y') || 0;
+    return M.to(chip, {
+      x: x + dx, y: y + dy, scale: 0.55, opacity: 0,
+      duration: M.dur(0.4), ease: 'power2.inOut', overwrite: 'auto',
+      onComplete: function () {
+        chip.classList.add('is-docked');
+        M.set(chip, { clearProps: 'transform,opacity' });
+      }
+    });
+  }
+
+  /* The box, answered: the border turns green (a class -- a state it stays
+     in), the word pops in, the tick lands beside it, and the box gives one
+     short pulse. */
+  function boxRight(box) {
+    box.rect.classList.remove('is-wrong', 'is-near');
+    box.rect.classList.add('is-right');
+    sfx('correct');
+    M.set(box.text, { opacity: 0, scale: 0.7, transformOrigin: 'center center' });
+    M.set(box.badge, { opacity: 1, scale: 0, transformOrigin: 'center center' });
+    var tl = M.timeline({ willChange: [box.text, box.badge], willChangeValue: 'transform, opacity' });
+    tl.to(box.rect, { scale: 1.05, transformOrigin: 'center center', duration: M.dur(0.14), ease: 'power2.out' }, 0)
+      .to(box.rect, { scale: 1, duration: M.dur(0.3), ease: M.POP }, M.gap(0.14))
+      .to(box.text, { opacity: 1, scale: 1, duration: M.dur(0.36), ease: 'back.out(1.7)' }, M.gap(0.06))
+      .to(box.badge, { scale: 1, duration: M.dur(0.34), ease: M.POP }, M.gap(0.16));
+    return tl;
+  }
+  /* The same state with no movement and no chime: for a box a skip answered. */
+  function boxPut(box) {
+    box.rect.classList.remove('is-wrong', 'is-near');
+    box.rect.classList.add('is-right');
+    M.set(box.rect, { opacity: 1 });
+    M.set(box.text, { opacity: 1 });
+    M.set(box.badge, { opacity: 1 });
+  }
+
   /* ---- the circle made by a pen ---------------------------------------------
      A dot lands on the top of the ring and runs once round it, the stroke
      drawn behind it; then the colour is poured in. */
@@ -646,6 +758,7 @@
     sfx: sfx, pop: pop, ringing: ringing,
     sounds: function () { return Object.keys(CLIPS).map(function (k) { return CLIPS[k]; }); },
     stroke: stroke, undash: undash, pathLength: pathLength, growLine: growLine,
+    pointerIn: pointerIn, leaderIn: leaderIn, chipDock: chipDock, boxRight: boxRight, boxPut: boxPut,
     drawCircle: drawCircle, showCircle: showCircle, putCircle: putCircle,
     boardIn: boardIn, boardOut: boardOut,
     labelsIn: labelsIn, labelIn: labelIn, labelsOut: labelsOut, fadeIn: fadeIn, fadeTo: fadeTo, marksOut: marksOut,

@@ -18,8 +18,8 @@
       s.className = 'stars__dot';
       var size = 2 + Math.random() * 3;
       s.style.left = (Math.random() * 100).toFixed(2) + '%';
-      /* the sky only: the moon's surface takes the bottom fifth of the art */
-      s.style.top = (Math.random() * 76).toFixed(2) + '%';
+      /* the sky only: above the dune line of the art (see --sky-bot, style.css) */
+      s.style.top = 'calc(' + Math.random().toFixed(3) + ' * var(--sky-bot))';
       s.style.width = size.toFixed(1) + 'px';
       s.style.height = size.toFixed(1) + 'px';
       s.style.setProperty('--twinkle', (2.4 + Math.random() * 3.2).toFixed(2) + 's');

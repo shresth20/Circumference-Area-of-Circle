@@ -38,10 +38,12 @@
     else el.textContent = text;
     return el;
   }
-  /* "cm²" with its 2 raised; "A = b × h" as it is. */
+  /* "cm²" with its 2 raised, "22⁄7" stood up as a fraction; "A = b × h" as
+     it is. */
   function html(text) {
-    return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/²/g, '<sup>2</sup>');
+    var safe = global.MathText ? global.MathText.html(text)
+      : String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return safe.replace(/²/g, '<sup>2</sup>');
   }
 
   /* ---- the hand ------------------------------------------------------------- */

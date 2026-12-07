@@ -190,41 +190,97 @@
     return d;
   }
 
-  /* A dock box a name lands in: a dashed rounded rect, the word unseen until
-     it is filled. o: cls (ink), w, h. Hands back { g, rect, text, centre }. */
+  /* ---- the dock box, as the circle game makes it ------------------------
+     A box is the same object as a name in the tray, waiting to be filled:
+     the same proportions and the same fully rounded ends, so a name that
+     lands in one looks like it was always that shape. 210 x 42 in the
+     figure's units; empty it is a dashed pill, answered it is solid green
+     with a tick badge at its left and the word set to the badge's right. */
+  var BOX_W = 210, BOX_H = 42;
+  /* How far the dotted line runs level out of a box before it turns for the
+     part it names. The leg that touches the box is straight and the corner
+     is sharp, so the eye is handed along the line rather than asked to
+     follow a diagonal into a rounded edge. */
+  var LEAD_STUB = 48;
+
+  /* p is the box's TOP-LEFT corner. Hands back { g, rect, badge, text, x, y,
+     w, h, centre }. */
   function box(host, p, o) {
     o = o || {};
+    var w = o.w || BOX_W, hh = o.h || BOX_H;
+    var cy = p.y + hh / 2;
     var g = el('g', { 'class': 'cg__boxg' }, host);
-    var w = o.w || 170, hh = o.h || 52;
-    var b = { g: g, w: w, h: hh, centre: p };
-    b.rect = el('rect', { 'class': 'cg__box' + (o.cls ? ' ' + o.cls : ''), width: w, height: hh, rx: 12 }, g);
-    b.text = el('text', { 'class': 'figure-label cg__box-text', 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, g);
-    b.layout = function () {
-      var q = typeof p === 'function' ? p() : p;
-      b.centre = q;
-      b.rect.setAttribute('x', round2(q.x - w / 2));
-      b.rect.setAttribute('y', round2(q.y - hh / 2));
-      b.text.setAttribute('x', round2(q.x));
-      b.text.setAttribute('y', round2(q.y + 1));
-    };
-    b.layout();
+    var b = { g: g, x: p.x, y: p.y, w: w, h: hh, centre: { x: p.x + w / 2, y: cy } };
+    b.rect = el('rect', { 'class': 'cg__box', x: p.x, y: p.y, width: w, height: hh, rx: hh / 2 }, g);
+    b.badge = el('g', { 'class': 'cg__badge' }, g);
+    el('circle', { 'class': 'cg__badge-ring', cx: p.x + 24, cy: cy, r: 10 }, b.badge);
+    el('path', { 'class': 'cg__badge-tick',
+      d: 'M' + (p.x + 18.5) + ' ' + cy + ' L' + (p.x + 22.5) + ' ' + (cy + 4) +
+         ' L' + (p.x + 29.5) + ' ' + (cy - 4) }, b.badge);
+    b.text = el('text', { 'class': 'figure-label cg__box-text', 'text-anchor': 'middle',
+                          x: p.x + w / 2 + 9, y: cy + 7.5 }, g);
     return b;
   }
 
-  /* The dotted pointer from a box to the mark it names, with a small head. */
+  /* The leader that ties a box to the part it is for: dotted, in the softer
+     ink, so it is plainly a tie and not another line on the circle. It runs
+     level out of the box (`out` is -1 for the box's left edge, +1 for its
+     right), turns once, sharply, and ends ON the part with no point and no
+     head of its own -- the part is already a mark on the board. It is shown
+     through a mask drawn with the dash trick (Beats.leaderIn); the mask has
+     to be given the whole picture as its region, or it would be sized off
+     the line's own box, and a level line's box has no height. */
+  var leaders = 0;
+  function leader(host, defs, p, target, o) {
+    o = o || {};
+    var w = o.w || BOX_W, hh = o.h || BOX_H;
+    var out = o.out == null ? -1 : o.out;
+    var edge = { x: out < 0 ? p.x : p.x + w, y: p.y + hh / 2 };
+    var turn = { x: edge.x + out * LEAD_STUB, y: edge.y };
+    var d = 'M' + round2(edge.x) + ' ' + round2(edge.y) +
+            ' L' + round2(turn.x) + ' ' + round2(turn.y) +
+            ' L' + round2(target.x) + ' ' + round2(target.y);
+    var id = 'leaderMask' + (++leaders);
+    var mask = el('mask', { id: id, maskUnits: 'userSpaceOnUse', x: -1000, y: -1000, width: 3000, height: 3000 }, defs);
+    var maskPath = el('path', { 'class': 'cg__leader-mask', d: d }, mask);
+    var line = el('path', { 'class': 'cg__leader', d: d, mask: 'url(#' + id + ')' }, host);
+    return { line: line, mask: maskPath };
+  }
+
+  /* ---- the callout arrow, as the circle game makes it ---------------------
+     The shaft is a quadratic curve that leaves the label LEVEL and bends in
+     toward the part; the head is an open chevron worked out from the curve's
+     own direction at the tip, so its barbs sit square on the shaft whichever
+     way it comes in. Small, because the shaft is a light dashed line and a
+     big head on its end would outweigh it. */
+  var HEAD = 9;
+  var SPREAD = 30 * Math.PI / 180;
+  var BEND = 0.45;                       /* how far along x the curve bends */
+
+  function arrowHead(tip, from) {
+    var back = Math.atan2(-(tip.y - from.y), -(tip.x - from.x));
+    function barb(sign) {
+      var a = back + sign * SPREAD;
+      return round2(tip.x + Math.cos(a) * HEAD) + ' ' + round2(tip.y + Math.sin(a) * HEAD);
+    }
+    return 'M' + barb(1) + ' L' + round2(tip.x) + ' ' + round2(tip.y) + ' L' + barb(-1);
+  }
+
+  /* The pointer from a box (or a word) to the mark it names. from / to may
+     be points or functions. Hands back { g, line, head, layout, parts }. */
   function pointerTo(host, from, to, o) {
     o = o || {};
     var g = el('g', {}, host);
     var p = { g: g,
-              line: el('path', { 'class': 'cg__pointer' + (o.cls ? ' ' + o.cls : '') }, g),
-              head: el('path', { 'class': 'cg__pointer-head' + (o.cls ? ' ' + o.cls : '') }, g) };
+              line: el('path', { 'class': 'cg__pointer' }, g),
+              head: el('path', { 'class': 'cg__pointer-head' }, g) };
     p.layout = function () {
       var A = typeof from === 'function' ? from() : from;
       var B = typeof to === 'function' ? to() : to;
-      p.line.setAttribute('d', seg(A, B));
-      var u = unit(sub(B, A)), v = perp(u), sz = o.head || 10;
-      var base = sub(B, mul(u, sz));
-      p.head.setAttribute('d', pathOf([B, add(base, mul(v, sz * 0.55)), add(base, mul(v, -sz * 0.55))]));
+      var bend = { x: round2(A.x + (B.x - A.x) * (o.bend == null ? BEND : o.bend)), y: A.y };
+      p.line.setAttribute('d', 'M' + round2(A.x) + ' ' + round2(A.y) +
+                               ' Q' + bend.x + ' ' + bend.y + ' ' + round2(B.x) + ' ' + round2(B.y));
+      p.head.setAttribute('d', arrowHead(B, bend));
     };
     p.layout();
     p.parts = function () { return [p.line, p.head]; };
@@ -305,7 +361,8 @@
     add: add, sub: sub, mul: mul, len: len, unit: unit, perp: perp, lerp: lerp, mid: mid, dist: dist,
     polar: polar, angleOf: angleOf, pathOf: pathOf, seg: seg,
     arcPath: arcPath, circlePath: circlePath, sectorPath: sectorPath, semiPath: semiPath, unrollPts: unrollPts,
-    circle: circle, label: label, line: line, dot: dot, box: box, pointerTo: pointerTo,
+    arrowHead: arrowHead,
+    circle: circle, label: label, line: line, dot: dot, box: box, leader: leader, pointerTo: pointerTo,
     measure: measure, ruler: ruler, handle: handle
   };
 })(window);

@@ -70,16 +70,19 @@
     var rot = (targetMid - midAngle) * 180 / Math.PI;
     return { rotation: rot, x: ax - CA.x, y: ay - CA.y, svgOrigin: CA.x + ' ' + CA.y };
   }
-  /* The dotted wedge where the first piece lands. */
+  /* The dotted wedge where the first piece lands: its own slot, at the
+     row's far end, clear of the circle. */
   function slotPath(N) {
     var half = alpha(N) / 2;
-    var apex = { x: rowX0(N), y: ROW_Y };
+    var apex = { x: rowX0(N) + slotOf({ i: 0 }, N) * chord(N) / 2, y: ROW_Y };
     return G.sectorPath(apex, R, -Math.PI / 2 - half, -Math.PI / 2 + half);
   }
   /* The circle order mapped onto the row: the blue pieces (the shaded half,
-     circle 0..N/2-1) take the even slots, the plain ones the odd. */
+     circle 0..N/2-1) take the even slots FROM THE FAR END, the plain ones
+     the odd -- so the first dragged piece lands clear of the circle, and
+     the row fills back toward it as the circle empties. */
   function slotOf(piece, N) {
-    return piece.i < N / 2 ? piece.i * 2 : (piece.i - N / 2) * 2 + 1;
+    return piece.i < N / 2 ? (N / 2 - 1 - piece.i) * 2 : (piece.i - N / 2) * 2 + 1;
   }
 
   /* ---- page 1: the space inside ------------------------------------------------ */
@@ -160,9 +163,11 @@
   }
   function dragFirst() {
     var live = true, press = null, done = false, stopHand = null;
+    var slotEl = slot;              /* ours even after a reset nulls `slotEl` */
     var p0 = pieces[0];
-    var pose = rowPose(0, 8, p0.mid);
-    var apexTarget = { x: rowX0(8), y: ROW_Y };
+    var slot0 = slotOf(p0, 8);
+    var pose = rowPose(slot0, 8, p0.mid);
+    var apexTarget = { x: rowX0(8) + slot0 * chord(8) / 2, y: ROW_Y };
     var at = { x: 0, y: 0 };
     group.classList.add('is-live');
     p0.g.classList.add('is-live');
@@ -180,13 +185,14 @@
     function put(x, y) {
       at = { x: x, y: y };
       M.set(p0.g, { rotation: pose.rotation, svgOrigin: pose.svgOrigin, x: x, y: y });
-      slot.classList.toggle('is-near', near());
+      slotEl.classList.toggle('is-near', near());
     }
-    function near() { return G.dist({ x: CA.x + at.x, y: CA.y + at.y }, apexTarget) < 46; }
+    /* held by its middle, judged by its apex: a generous catch */
+    function near() { return G.dist({ x: CA.x + at.x, y: CA.y + at.y }, apexTarget) < 95; }
     function snap() {
       if (done) return;
       done = true; live = false;
-      slot.classList.remove('is-near');
+      slotEl.classList.remove('is-near');
       Beats.pop();
       K.quiet(Flow.anim(M.to(p0.g, { x: pose.x, y: pose.y, duration: M.dur(0.2), ease: M.SNAP, overwrite: 'auto' })));
       dom.gate.dispatchEvent(new MouseEvent('click'));
@@ -194,7 +200,7 @@
     function home() {
       K.quiet(Flow.anim(M.to(p0.g, { x: 0, y: 0, rotation: 0, duration: M.dur(0.4), ease: 'power3.out', overwrite: 'auto' })));
       at = { x: 0, y: 0 };
-      slot.classList.remove('is-near');
+      slotEl.classList.remove('is-near');
     }
     function onDown(ev) {
       if (!live || press) return;
@@ -230,10 +236,10 @@
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
     document.addEventListener('pointercancel', onCancel);
-    slot.addEventListener('click', onSlotTap);
+    slotEl.addEventListener('click', onSlotTap);
     hit.addEventListener('keydown', onKey);
     stopHand = W.handDrag(function () { return centreClient(p0.body); },
-                          function () { return centreClient(slot); }, 56, { seconds: 1.2 });
+                          function () { return centreClient(slotEl); }, 56, { seconds: 1.2 });
     function off() {
       live = false;
       if (stopHand) { stopHand(); stopHand = null; }
@@ -241,12 +247,12 @@
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
       document.removeEventListener('pointercancel', onCancel);
-      slot.removeEventListener('click', onSlotTap);
+      slotEl.removeEventListener('click', onSlotTap);
       hit.removeEventListener('keydown', onKey);
       if (hit.parentNode) hit.parentNode.removeChild(hit);
       p0.g.classList.remove('is-live', 'is-held');
       group.classList.remove('is-live');
-      slot.classList.remove('is-near');
+      slotEl.classList.remove('is-near');
     }
     return Flow.once(dom.gate, { auto: true }).then(function () {
       if (!done) M.set(p0.g, { rotation: pose.rotation, svgOrigin: pose.svgOrigin, x: pose.x, y: pose.y });
@@ -341,7 +347,7 @@
     return K.say('a5Slider')
       .then(function () {
         sl = buildSlider();
-        cap = W.caption(dom.layer, T('lblNSectors', { n: 8 }), { cls: 'is-orange', left: 50, top: 89, centre: true });
+        cap = W.caption(dom.layer, T('lblNSectors', { n: 8 }), { cls: 'is-orange', left: 50, top: 32, centre: true });
         layerNodes.push(cap);
         /* the arc captions make way for the count */
         var old = layerNodes.filter(function (n) { return n.classList && n.classList.contains('caption') && n !== cap; });
