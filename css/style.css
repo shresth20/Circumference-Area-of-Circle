@@ -1,6 +1,6 @@
 /* ==========================================================================
    Circumference & Area of a Circle -- base layer: the desert night theme
-   A moonlit desert (assets/images/background.png): an indigo sky full of stars, a
+   A moonlit desert (assets/images/background.webp): an indigo sky full of stars, a
    full moon, purple dunes, a cactus and warm rocks. The board floats on the
    sky as a dark glass panel with a moonlit rim; Swiftee stands on the sand.
    Every colour below is a token; no scene writes a raw hex value.
@@ -118,7 +118,7 @@
   --font-display: "Baloo 2", system-ui, sans-serif;
   --font-body: "Baloo 2", system-ui, sans-serif;
 
-  --art-page: url("../assets/images/background.png");
+  --art-page: url("../assets/images/background.webp");
 
   /* ---- stacking ---------------------------------------------------------- */
   --z-stars: 0;
@@ -605,7 +605,7 @@ body {
      That art covers the whole window (body, center / cover) while the
      frame is a centred 16:9 box, so the ground sits at a different height
      in the frame for every window shape -- worked out here from:
-       --art-ratio   the art's height / width (background.png is 1671 x 941)
+       --art-ratio   the art's height / width (background.webp is 1671 x 941)
        --ground-y    the ground line, as a fraction of the art's height
        --foot-pad    the sprite's clear space under its feet, x frame height
      The ground is held inside the window, for a very wide one that crops it. */
@@ -943,7 +943,7 @@ body {
   translate: 0 var(--sink);
   align-self: center;
   justify-self: center;
-  /* the play button is the picture assets/images/play-btn.png (::after) over
+  /* the play button is the picture assets/images/play-btn.webp (::after) over
      a soft golden glow that breathes (::before): transform / opacity only */
   width: clamp(110px, calc(var(--art-w, 100vw) * .125), 250px);
   aspect-ratio: 1;
@@ -969,7 +969,7 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("../assets/images/play-btn.png") center / contain no-repeat;
+  background: url("../assets/images/play-btn.webp") center / contain no-repeat;
   filter: drop-shadow(0 6px 8px rgba(10, 8, 50, .45));
   pointer-events: none;
 }

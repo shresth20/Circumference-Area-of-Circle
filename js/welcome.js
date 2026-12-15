@@ -1,7 +1,7 @@
 /* ==========================================================================
  * welcome.js -- the desert night, brought to life
  * --------------------------------------------------------------------------
- * The welcome screen IS the page art (assets/images/welcome.png), untouched:
+ * The welcome screen IS the page art (assets/images/welcome.webp), untouched:
  * nothing here redraws it. Every effect is laid over something the picture
  * already has -- a halo breathing round its moon, a few of its stars
  * twinkling brighter, and now and then a shooting star across the open sky.
@@ -19,7 +19,7 @@
   'use strict';
 
   var gsap = global.gsap;
-  var IW = 1672, IH = 941;                       /* welcome.png, in px */
+  var IW = 1672, IH = 941;                       /* welcome.webp, in px */
 
   /* the stars the picture already has: x, y, size (% of the art's width) */
   var SPARKS = [

@@ -118,10 +118,6 @@
       return p;
     });
   }
-  function rowWidth(list, gaps) {
-    var ps = rowAt(list, 0, 0, gaps);
-    return ps.length ? (ps[ps.length - 1].x + widthOf(list[list.length - 1]) / 2) - (ps[0].x - widthOf(list[0]) / 2) : 0;
-  }
   /* A token sent to p inside the timeline tl, at `at` seconds. */
   function go(tl, k, p, secs, at, ease) {
     k.x = p.x; k.y = p.y;
@@ -138,12 +134,6 @@
       tl.to(k.t, { scale: k.s || 1, duration: M.dur(0.46), ease: 'back.out(1.8)' }, M.gap(at));
       tl.call(Beats.pop, null, M.gap(at));
     });
-    return tl;
-  }
-  function fadeOut(els, secs) {
-    var list = [].concat(els).filter(Boolean).map(function (e) { return e.g || e; });
-    var tl = M.timeline({ willChange: list, willChangeValue: 'opacity' });
-    if (list.length) tl.to(list, { opacity: 0, duration: M.dur(secs || 0.35), ease: 'power2.in' });
     return tl;
   }
   /* A token lit for a breath: a soft glow in its own colour. */

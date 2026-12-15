@@ -49,7 +49,6 @@
   function alpha(N) { return G.TAU / N; }
   function chord(N) { return 2 * R * Math.sin(Math.PI / N); }
   function rowX0(N) { return 500 - (N - 1) * chord(N) / 4; }
-  function rowSpan(N) { return (N + 1) * chord(N) / 2; }
 
   /* One sector, drawn IN the circle at its own angles. `up` says which slot
      kind it will take in the row (up = blue, apex at the row's foot). */

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Welcome -- the desert night itself (assets/images/welcome.png, already on the
+   Welcome -- the desert night itself (assets/images/welcome.webp, already on the
    page) with the title plate on the open sky, the bird waving on the sand
    below, and life laid over it by js/welcome.js: a halo breathing round the
    moon, shooting stars across the open sky. Everything placed in % of the
@@ -23,7 +23,7 @@
 .welcome__art {
   overflow: hidden;
   pointer-events: none;
-  background: url("../assets/images/welcome.png") center / 100% 100% no-repeat;
+  background: url("../assets/images/welcome.webp") center / 100% 100% no-repeat;
 }
 .welcome__stage { pointer-events: none; }
 
@@ -31,7 +31,7 @@
 
 /* ---- The title plate, high on the sky beside the moon --------------------- */
 .welcome__title {
-  /* the title is painted into welcome.png; this h1 stays for screen readers */
+  /* the title is painted into welcome.webp; this h1 stays for screen readers */
   position: absolute;
   width: 1px; height: 1px;
   overflow: hidden;
@@ -54,7 +54,7 @@
 .welcome__cta > .start-btn { grid-area: 1 / 1; }
 
 /* ---- the layers (js/welcome.js) ------------------------------------------ */
-/* the moon's halo, breathing: welcome.png's moon is at (1495, 120), r ~ 45px */
+/* the moon's halo, breathing: welcome.webp's moon is at (1495, 120), r ~ 45px */
 .wfx-halo {
   position: absolute;
   left: 89.4%;
