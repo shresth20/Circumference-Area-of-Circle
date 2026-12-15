@@ -251,7 +251,10 @@
       .then(function () {
         var order = K.shuffle(q.opts.map(function (o, i) { return i; }));
         var right = order.indexOf(q.right);
-        return K.perchChoices(order.map(function (i) { return q.opts[i]; })).then(function (btns) {
+        /* the words are looked up NOW, not when this file was read: the
+           locale is loaded after the scripts, and a lookup made at load
+           time only ever finds the bare key */
+        return K.perchChoices(order.map(function (i) { return T(q.unit, { n: q.opts[i] }); })).then(function (btns) {
           return K.perchAsk(btns, right, {
             onWrong: function (bi, tries) {
               var oi = order[bi];
@@ -281,19 +284,19 @@
 
   var PROBLEMS = [
     { fig: figSemi7, story: 'q1Title', ask: 'q1Row',
-      opts: [T('lblCm2', { n: 154 }), T('lblCm2', { n: 77 }), T('lblCm2', { n: 22 })], right: 1,
+      unit: 'lblCm2', opts: [154, 77, 22], right: 1,
       wrong: { 0: 'q1Wrong154', 2: 'q1Wrong22' }, say: 'q1Right' },
     { fig: figWheel, story: 'q2Story', ask: 'q2Ask',
-      opts: [T('lblCm', { n: 110 }), T('lblCm', { n: 220 }), T('lblCm', { n: 3850 })], right: 1,
+      unit: 'lblCm', opts: [110, 220, 3850], right: 1,
       wrong: { 0: 'q2Wrong110', 2: 'q2Wrong3850' }, hint: 'q2Hint', say: 'q2Right' },
     { fig: figGarden, story: 'q3Story', ask: 'q3Ask',
-      opts: [T('lblM', { n: 44 }), T('lblM', { n: 616 }), T('lblM', { n: 88 })], right: 2,
+      unit: 'lblM', opts: [44, 616, 88], right: 2,
       wrong: { 0: 'q3Wrong44', 1: 'q3Wrong616' }, hint: 'q3Hint', say: 'q3Right' },
     { fig: figPizza, story: 'q4Story', ask: 'q4Ask',
-      opts: [T('lblCm2', { n: 1386 }), T('lblCm2', { n: 132 }), T('lblCm2', { n: 693 })], right: 0,
+      unit: 'lblCm2', opts: [1386, 132, 693], right: 0,
       wrong: { 1: 'q4Wrong132', 2: 'q4Wrong693' }, hint: 'q4Hint', say: 'q4Right' },
     { fig: figBed, story: 'q5Story', ask: 'q5Ask',
-      opts: [T('lblM2', { n: 44 }), T('lblM2', { n: 308 }), T('lblM2', { n: 616 })], right: 1,
+      unit: 'lblM2', opts: [44, 308, 616], right: 1,
       wrong: { 0: 'q5Wrong44', 2: 'q5Wrong616' }, hint: 'q5Hint', say: 'q5Right' }
   ];
 

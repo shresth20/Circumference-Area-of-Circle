@@ -117,28 +117,47 @@
       if (i < firstMark) parts.pre = e;
       else if (i > lastMark) parts.post = e;
     });
-    if (withEnds) parts.val = row.appendChild(span('pi-v is-end k-orange', T('lblPi314')));
+    if (withEnds) parts.val = row.appendChild(span('pi-v pi-pill is-answer is-end k-orange', T('lblPi314')));
     return parts;
   }
+  /* The readings sit on a panel of their own -- a moonlit plate with a
+     title -- so the right half reads as one measuring card, not loose words
+     on the sky. Each measure carries a small key in its part's colour (a
+     ring for the edge, a bar for the diameter) and its value on a tinted
+     pill; a dashed rule parts the two readings from the working. */
+  var plate = null, plateTitle = null;
   function buildReadings() {
     read = document.createElement('div');
     read.className = 'pi-read';
     dom.layer.appendChild(read);
     layerNodes.push(read);
+    var box = document.createElement('div');
+    box.className = 'pi-read__box';
+    read.appendChild(box);
+    plate = document.createElement('div');
+    plate.className = 'pi-read__plate';
+    plate.setAttribute('aria-hidden', 'true');
+    box.appendChild(plate);
+    plateTitle = document.createElement('p');
+    plateTitle.className = 'pi-read__title';
+    plateTitle.textContent = T('lblPiReadTitle');
+    box.appendChild(plateTitle);
     function row(cls) {
       var r = document.createElement('p');
       r.className = 'pi-read__row' + (cls ? ' ' + cls : '');
       r.style.margin = '0';
-      read.appendChild(r);
+      box.appendChild(r);
       return r;
     }
-    function named(r, key, cls) {
+    function named(r, key, cls, keyCls) {
+      var k = r.appendChild(span('pi-key ' + keyCls, ''));
+      k.setAttribute('aria-hidden', 'true');
       r.appendChild(span('pi-name', T(key)));
-      return r.appendChild(span('k-val ' + cls, ''));
+      return r.appendChild(span('k-val pi-pill ' + cls, ''));
     }
     readRows = { c: row(''), d: row(''), rule: row('is-rule'), calc: row('is-calc') };
-    readRows.cVal = named(readRows.c, 'lblCirc', 'k-blue');
-    readRows.dVal = named(readRows.d, 'lblDia', 'k-green');
+    readRows.cVal = named(readRows.c, 'lblCirc', 'k-blue', 'is-ring');
+    readRows.dVal = named(readRows.d, 'lblDia', 'k-green', 'is-bar');
     eqRow(readRows.rule, false);
     readRows.eq = eqRow(readRows.calc, true);
     valuesOn = false;
@@ -167,6 +186,16 @@
   var READ_CSS = document.createElement('style');
   READ_CSS.textContent = '.pi-read .k-green{color:var(--pg-green)}.pi-read .k-blue{color:var(--pg-edge)}.pi-read .k-orange{color:var(--pg-orange)}';
   document.head.appendChild(READ_CSS);
+
+  /* the plate and its title, in once the circle has settled on the left */
+  function plateIn() {
+    var tl = M.timeline({ willChange: [plate, plateTitle], willChangeValue: 'transform, opacity' });
+    tl.fromTo(plate, { opacity: 0, scale: 0.96, transformOrigin: '50% 50%' },
+      { opacity: 1, scale: 1, duration: M.dur(0.5), ease: 'power2.out' }, 0);
+    tl.fromTo(plateTitle, { opacity: 0, y: -8 },
+      { opacity: 1, y: 0, duration: M.dur(0.4), ease: 'power2.out' }, M.gap(0.2));
+    return tl;
+  }
 
   /* a row of the readings arriving: slid in from the circle's side */
   function rowIn(row) {
@@ -392,7 +421,7 @@
         return Promise.all([K.say('p1Ask'), Flow.anim(Beats.drawCircle(s, { time: 1.2 }))]);
       })
       /* ...then it glides to the left half, the right half kept for the words */
-      .then(function () { return Flow.anim(rigHome()); })
+      .then(function () { return Promise.all([Flow.anim(rigHome()), Flow.wait(450).then(function () { return Flow.anim(plateIn()); })]); })
       .then(function () { M.set(rig, { clearProps: 'transform' }); return Flow.wait(SHORT); })
       .then(stepCircumference)
       .then(function () { return Flow.wait(SHORT); })
@@ -528,8 +557,8 @@
         var row = tds[0];
         return Promise.all([
           K.say('p3Row1'),
-          K.onPhrase('p3Row1', SIZES[0].c, function () { return cellIn(row[0]); }),
-          K.onPhrase('p3Row1', T('lblCm', { n: SIZES[0].d }), function () { return cellIn(row[1]); })
+          K.onPhrase('p3Row1', T('p3Row1CueC'), function () { return cellIn(row[0]); }),
+          K.onPhrase('p3Row1', T('p3Row1CueD'), function () { return cellIn(row[1]); })
         ]);
       })
       .then(function () {
@@ -592,26 +621,92 @@
   }
 
   /* ---- page 3: pi -------------------------------------------------------------- */
+  /* Either side of the big π, the idea in pictures (figure units):
+       left   a small circle whose edge, laid out straight, holds three of
+              its diameters and a little bit more;
+       right  "Every circle": three circles, small to big, each ≈ 3.14. */
+  var BIT = { c: { x: 190, y: 128 }, r: 40, y: 214 };
+  var EVERY = [{ x: 712, r: 22 }, { x: 792, r: 32 }, { x: 894, r: 44 }];
+  var EVERY_FOOT = 172;
+  function threeAndABit() {
+    var g = G.el('g', { 'class': 'pi-bit' }, group);
+    var d = BIT.r * 2, L = Math.PI * d, x0 = BIT.c.x - L / 2, y = BIT.y;
+    var c = G.circle(g, BIT.c, BIT.r, {});
+    var cd = G.line(g, { x: BIT.c.x - BIT.r, y: BIT.c.y }, { x: BIT.c.x + BIT.r, y: BIT.c.y }, { cls: 'is-green' });
+    var tape = G.line(g, { x: x0, y: y }, { x: x0 + L, y: y }, {});
+    var segs = [0, 1, 2].map(function (i) {
+      return G.line(g, { x: x0 + i * d + 3, y: y }, { x: x0 + (i + 1) * d - 3, y: y }, { cls: 'is-green' });
+    });
+    var bit = G.line(g, { x: x0 + 3 * d + 3, y: y }, { x: x0 + L, y: y }, { cls: 'is-orange' });
+    var nums = [0, 1, 2].map(function (i) {
+      return G.label(g, String(i + 1), { cls: 'is-green is-small', at: { x: x0 + (i + 0.5) * d, y: y + 26 } });
+    });
+    var note = G.label(g, T('lblPi3Bit'), { cls: 'is-small', at: { x: BIT.c.x, y: y + 66 } });
+    var chain = Flow.anim(Beats.drawCircle(c, { time: 0.8 }))
+      .then(function () { return Flow.anim(Beats.growLine(cd, 0.35)); })
+      .then(function () { return Flow.anim(Beats.growLine(tape, 0.7, 'power2.inOut')); });
+    segs.forEach(function (sg, i) {
+      chain = chain.then(function () {
+        Beats.pop();
+        return Promise.all([Flow.anim(Beats.growLine(sg, 0.32)), Flow.anim(Beats.labelIn(nums[i]))]);
+      });
+    });
+    return chain
+      .then(function () { return Flow.anim(Beats.growLine(bit, 0.25)); })
+      .then(function () { return Promise.all([Flow.anim(Beats.partPulse(bit, 2)), Flow.anim(Beats.labelIn(note))]); });
+  }
+  function everyCircle() {
+    var g = G.el('g', { 'class': 'pi-every' }, group);
+    var title = G.label(g, T('lblPiEvery'), { cls: 'is-small is-blue', at: { x: 803, y: 52 } });
+    var items = EVERY.map(function (e) {
+      var c = { x: e.x, y: EVERY_FOOT - e.r };
+      var s1 = G.circle(g, c, e.r, {});
+      var dd = G.line(g, { x: c.x - e.r, y: c.y }, { x: c.x + e.r, y: c.y }, { cls: 'is-green' });
+      var v = G.label(g, T('lblApprox314'), { cls: 'is-orange is-small', at: { x: c.x, y: EVERY_FOOT + 26 } });
+      return { s: s1, d: dd, v: v };
+    });
+    var chain = Flow.anim(Beats.labelIn(title));
+    items.forEach(function (it) {
+      chain = chain.then(function () {
+        return Promise.all([
+          Flow.anim(Beats.showCircle(it.s, { time: 0.35 })),
+          Flow.wait(150).then(function () { return Flow.anim(Beats.growLine(it.d, 0.3)); })
+            .then(function () { return Flow.anim(Beats.labelIn(it.v)); })
+        ]);
+      });
+    });
+    return chain;
+  }
   function pagePi() {
-    var pi = null, said = null, rule = null;
+    var pi = null, said = null, rule = null, halo = null;
     return Flow.anim(Beats.cardOut([table]))
       .then(function () {
         if (table && table.parentNode) table.parentNode.removeChild(table);
         layerNodes = layerNodes.filter(function (n) { return n !== table; });
         table = null;
         group.removeAttribute('hidden');
+        /* a soft medallion behind the π */
+        halo = G.el('circle', { 'class': 'cg__pi-halo', cx: 500, cy: 182, r: 88 }, group);
         pi = G.el('text', { 'class': 'cg__pi', x: 500, y: 225 }, group);
         pi.textContent = T('lblPi');
         said = W.caption(dom.layer, T('lblPiSaid'), { cls: '', left: 50, top: 62, centre: true });
         rule = buildRule();
         layerNodes.push(said, rule.el);
         var acted = K.onPhrase('p5Pi', 'pi', function () {
-          return Flow.anim(M.fromTo(pi, { opacity: 0, scale: 0.4, svgOrigin: '500 190' },
-            { opacity: 1, scale: 1, duration: M.dur(0.6), ease: 'back.out(1.5)' }))
+          return Promise.all([
+            Flow.anim(M.fromTo(halo, { opacity: 0, scale: 0.6, svgOrigin: '500 182' },
+              { opacity: 1, scale: 1, duration: M.dur(0.7), ease: 'power2.out' })),
+            Flow.anim(M.fromTo(pi, { opacity: 0, scale: 0.4, svgOrigin: '500 190' },
+              { opacity: 1, scale: 1, duration: M.dur(0.6), ease: 'back.out(1.5)' }))
+          ])
             .then(function () { return Flow.anim(Beats.ruleIn(said)); });
         });
         return Promise.all([K.say('p5Pi'), acted]);
       })
+      .then(function () { return Flow.wait(SHORT); })
+      /* the empty sides fill with the idea: 3 diameters and a bit; and the
+         same for every circle */
+      .then(function () { return Promise.all([threeAndABit(), Flow.wait(400).then(everyCircle)]); })
       .then(function () { return Flow.wait(SHORT); })
       .then(function () { return writeRule(rule, pi); })
       .then(function () { return Flow.wait(BEAT); })
@@ -711,6 +806,7 @@
     layerNodes.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
     layerNodes = [];
     rig = null; s = null; dia = null; hnd = null; read = null; readRows = null; table = null; cols = null;
+    plate = null; plateTitle = null;
     tds = null; band = null;
     valuesOn = false;
   }

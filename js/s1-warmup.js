@@ -3,15 +3,17 @@
  * --------------------------------------------------------------------------
  * The circle game's opening, replayed as a recall (deck pages 9-14):
  *
- * The board opens and the circle is drawn by a pen in the middle of the
- * board -- then, one at a time, the centre dot lands, the green diameter
- * and the orange radius grow on it. The three names come into the tray.
+ * The board opens and the circle is drawn slowly by a pen in the middle of
+ * the board. Only the centre dot lands, and five names come into the tray:
+ * centre, radius, diameter, circumference and chord.
  *
- * Then a dashed box at a time, each tied to its part by a dotted leader:
- * the centre's first, then the diameter's, then the radius's. "Drag the
- * correct name into its box." A wrong name shakes the box amber and slides
- * home while the bird says why; the right one docks, the box turns green,
- * and the bird says the definition on the header. Then Continue.
+ * Then one part at a time, each with a dashed box tied to it by a dotted
+ * leader: the centre (already there), then the orange radius grown on it,
+ * then the green diameter grown across. "Drag the correct name into its
+ * box." A wrong name shakes the box amber and slides home while the bird
+ * says why; the right one docks, the box turns green, and the bird says the
+ * definition on the header. Each part is drawn only once the one before it
+ * is named. Then Continue.
  * ========================================================================== */
 (function (global) {
   'use strict';
@@ -24,18 +26,20 @@
 
   /* ---- the layout ------------------------------------------------------------
      The circle in the middle of the board (the figure is 1000 x 420); the
-     three dock boxes stand beside it -- the centre's on the left, level
-     with the centre, the radius's and the diameter's on the right -- each
+     three dock boxes stand beside it -- the centre's low on the left, the
+     radius's high and the diameter's low on the right -- each
      tied to its part by the circle game's dotted leader: level out of the
      box, one sharp turn, and on to the part. */
   var C0 = { x: 500, y: 214 }, R = 158;
   var A_RAD = -12 * Math.PI / 180;        /* the radius, to the right        */
   var A_DIA = -118 * Math.PI / 180;       /* the diameter, upper-left end    */
   var BOX_W = 210, BOX_H = 42;
-  var BOX_CEN = { x: 70, y: C0.y - BOX_H / 2 };   /* top-left corners        */
+  var BOX_CEN = { x: 70, y: 310 };                 /* top-left corners        */
   var BOX_RAD = { x: 720, y: 70 };
   var BOX_DIA = { x: 720, y: 310 };
-  var NAMES = ['lblDiameter', 'lblCentre', 'lblRadius'];
+  var NAMES = ['lblDiameter', 'lblCentre', 'lblRadius', 'lblCircumference', 'lblChord'];
+  /* the slow first stroke of the pen, and the parts' own growth (seconds) */
+  var DRAW_SECS = 3.2, RADIUS_SECS = 1.2, DIAMETER_SECS = 1.5;
 
   var dom = null, group = null, layerNodes = [];
   var s = null, centreDot = null, radius = null, diameter = null;
@@ -57,10 +61,14 @@
     /* the leaders first, so a box paints over the end of its own; each
        is shown through a mask that lives in the group's defs */
     var defs = G.el('defs', {}, group);
-    var cenTarget = { x: C0.x - 12, y: C0.y };          /* just short of the dot */
-    var radTarget = G.add(G.polar(C0, R * 0.6, A_RAD), { x: 0, y: -2 });
-    var diaTarget = G.lerp(G.polar(C0, R, A_DIA), G.polar(C0, R, A_DIA + Math.PI), 0.82);
-    leadCen = G.leader(group, defs, BOX_CEN, cenTarget, { out: 1 });
+    /* the centre's leader runs level to the circle's edge, then up to the
+       dot, stopping just short of it */
+    var cy = BOX_CEN.y + BOX_H / 2;
+    var cenTurn = { x: C0.x - Math.sqrt(R * R - (cy - C0.y) * (cy - C0.y)), y: cy };
+    var cenTarget = G.lerp(cenTurn, C0, 1 - 11 / G.dist(cenTurn, C0));
+    var radTarget = G.polar(C0, R * 0.28, A_RAD);
+    var diaTarget = G.lerp(G.polar(C0, R, A_DIA), G.polar(C0, R, A_DIA + Math.PI), 0.68);
+    leadCen = G.leader(group, defs, BOX_CEN, cenTarget, { out: 1, stub: cenTurn.x - (BOX_CEN.x + BOX_W) });
     leadRad = G.leader(group, defs, BOX_RAD, radTarget, { out: -1 });
     leadDia = G.leader(group, defs, BOX_DIA, diaTarget, { out: -1 });
     boxCen = G.box(group, BOX_CEN, { w: BOX_W, h: BOX_H });
@@ -233,23 +241,25 @@
     }, function (err) { off(); throw err; });
   }
 
-  /* ---- the circle, drawn in the middle; then its parts one by one ---------- */
-  function drawParts() {
+  /* ---- the circle, drawn slowly in the middle; then only its centre --------- */
+  function drawCircleAndCentre() {
     return K.openBoard()
       .then(function () {
         buildFigure();
-        return Flow.anim(Beats.drawCircle(s, { time: 1.4 }));
+        return Flow.anim(Beats.drawCircle(s, { time: DRAW_SECS }));
       })
       .then(function () { return Flow.wait(SHORT); })
       .then(function () { return Flow.anim(Beats.dotIn(centreDot)); })
-      .then(function () { return Flow.wait(SHORT); })
-      .then(function () { return Flow.anim(Beats.growLine(diameter, 0.6)); })
-      .then(function () { return Flow.wait(SHORT); })
-      .then(function () { return Flow.anim(Beats.growLine(radius, 0.5)); })
+      .then(function () { return Flow.wait(SHORT); });
+  }
+  /* a part grown on the circle only when its turn comes */
+  function drawPart(line, seconds) {
+    return Flow.wait(SHORT)
+      .then(function () { return Flow.anim(Beats.growLine(line, seconds, 'power1.inOut')); })
       .then(function () { return Flow.wait(SHORT); });
   }
 
-  /* ---- the three names come into the tray ----------------------------------- */
+  /* ---- the five names come into the tray ------------------------------------ */
   function namesIn() {
     K.chips(K.buildChips(dom.tray, K.shuffle(NAMES)));
     return Flow.anim(Beats.trayIn(dom.tray, K.chips()));
@@ -283,6 +293,8 @@
       onWrong: function (name) {
         if (name === 'lblRadius') return K.say('wcWrongRadius', 'confused');
         if (name === 'lblDiameter') return K.say('wcWrongDiameter', 'confused');
+        if (name === 'lblCircumference') return K.say('wcWrongCirc', 'confused');
+        if (name === 'lblChord') return K.say('wcWrongChord', 'confused');
         return K.say('wcHint', 'confused');
       }
     });
@@ -294,6 +306,8 @@
       onWrong: function (name) {
         if (name === 'lblRadius') return K.say('w2WrongRadius', 'confused');
         if (name === 'lblCentre') return K.say('w2WrongCentre', 'confused');
+        if (name === 'lblCircumference') return K.say('w2WrongCirc', 'confused');
+        if (name === 'lblChord') return K.say('w2WrongChord', 'confused');
         return K.say('w2Hint', 'confused');
       }
     });
@@ -305,17 +319,21 @@
       onWrong: function (name) {
         if (name === 'lblCentre') return K.say('w1WrongCentre', 'confused');
         if (name === 'lblDiameter') return K.say('w1WrongDiameter', 'confused');
+        if (name === 'lblCircumference') return K.say('w1WrongCirc', 'confused');
+        if (name === 'lblChord') return K.say('w1WrongChord', 'confused');
         return K.say('w1Hint', 'confused');
       }
     });
   }
 
   function sceneWarm() {
-    return drawParts()
+    return drawCircleAndCentre()
       .then(namesIn)
       .then(askCentre)
-      .then(askDiameter)
+      .then(function () { return drawPart(radius, RADIUS_SECS); })
       .then(askRadius)
+      .then(function () { return drawPart(diameter, DIAMETER_SECS); })
+      .then(askDiameter)
       .then(function () { return Flow.wait(BEAT); })
       .then(function () { return K.handOver(); })
       .then(function () { return Flow.anim(Beats.trayOut(dom.tray, K.chips())); });

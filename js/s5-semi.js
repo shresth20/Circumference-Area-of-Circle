@@ -167,7 +167,7 @@
       });
     });
     /* "is πr": the ghost and its 2πr go, the curved edge keeps half */
-    var half = K.onPhrase('s2Curved', 'is πr', function () {
+    var half = K.onPhrase('s2Curved', 'is pi r', function () {
       /* after the 2πr beat, never across it (a skip fires both at once) */
       return whole.then(function () {
         return Promise.all([
@@ -192,13 +192,13 @@
         Flow.anim(Beats.dotIn(fig.dot))
       ]);
     });
-    var radii = K.onPhrase('s2Straight', 'two radii', function () {
+    var radii = K.onPhrase('s2Straight', 'which equals', function () {
       return Flow.anim(Beats.growLine(fig.radL, 0.45))
         .then(function () { return Flow.anim(Beats.labelIn(fig.rL)); })
         .then(function () { return Flow.anim(Beats.growLine(fig.radR, 0.45)); })
         .then(function () { return Flow.anim(Beats.labelIn(fig.rR)); });
     });
-    var sum = K.onPhrase('s2Straight', '2r', function () {
+    var sum = K.onPhrase('s2Straight', 'two r', function () {
       return radii.then(function () { return Promise.all([
         swapLabel(fig.straightLbl, T('lbl2r')),
         Flow.anim(Beats.cardIn(c.el))
@@ -216,7 +216,7 @@
       Flow.anim(Beats.fadeTo([fig.radL, fig.radR, fig.rL, fig.rR, fig.ghost, fig.circLbl], 0, 0.35)),
       Flow.anim(Beats.dotOut(fig.dot))
     ]).then(function () {
-      var round = K.onPhrase('s2Peri', 'all the way', function () {
+      var round = K.onPhrase('s2Peri', 'perimeter', function () {
         return Flow.anim(Beats.growLine(fig.trace, 1.6, 'sine.inOut'))
           .then(function () { return Flow.anim(Beats.fadeTo(fig.trace, 0, 0.4)); });
       });
@@ -226,7 +226,7 @@
           Flow.anim(Beats.glowText([fig.curvedLbl, fig.straightLbl], 2))
         ]);
       });
-      var rule = K.onPhrase('s2Peri', 'πr + 2r', function () {
+      var rule = K.onPhrase('s2Peri', 'pi r plus', function () {
         return Flow.anim(Beats.ruleIn(c.el));
       });
       return Promise.all([K.say('s2Peri'), round, both, rule]);

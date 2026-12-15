@@ -236,7 +236,7 @@
     var w = o.w || BOX_W, hh = o.h || BOX_H;
     var out = o.out == null ? -1 : o.out;
     var edge = { x: out < 0 ? p.x : p.x + w, y: p.y + hh / 2 };
-    var turn = { x: edge.x + out * LEAD_STUB, y: edge.y };
+    var turn = { x: edge.x + out * (o.stub == null ? LEAD_STUB : o.stub), y: edge.y };
     var d = 'M' + round2(edge.x) + ' ' + round2(edge.y) +
             ' L' + round2(turn.x) + ' ' + round2(turn.y) +
             ' L' + round2(target.x) + ' ' + round2(target.y);

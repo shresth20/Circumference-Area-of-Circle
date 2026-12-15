@@ -310,6 +310,16 @@
 .cg__handle.is-calling .cg__handle-halo { animation: dot-glow 1.6s ease-in-out infinite; }
 
 /* The big π. */
+/* The medallion behind the big π: a faint warm disc with a dashed rim. */
+.cg__pi-halo {
+  fill: var(--pg-orange);
+  fill-opacity: .1;
+  stroke: var(--pg-orange);
+  stroke-opacity: .45;
+  stroke-width: 2.5;
+  stroke-dasharray: 6 8;
+  opacity: 0;
+}
 .cg__pi {
   fill: var(--pg-orange);
   font-family: var(--font-display);
@@ -551,21 +561,57 @@
    into its value and the rest of the line slide up to it. */
 .pi-read {
   position: absolute;
-  left: 52%;
-  right: 3%;
+  left: 50%;
+  right: 2.5%;
   top: 0;
   bottom: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: clamp(10px, 3.2vh, 34px);
+  align-items: center;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(18px, min(5.2vh, 2.8vw), 54px);
+  font-size: clamp(15px, min(4.25vh, 2.3vw), 44px);
   line-height: 1.15;
   pointer-events: none;
 }
+/* The measuring card: the rows on a plate of their own. The plate is a
+   separate layer so it can come in (and be faded) without the rows. */
+.pi-read__box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 2.4vh, 26px);
+  padding: 1.15em .8em 1.25em 1em;
+  width: 94%;
+  box-sizing: border-box;
+}
+.pi-read__plate {
+  position: absolute;
+  inset: 0;
+  border-radius: clamp(16px, 3vh, 30px);
+  border: 2.5px solid color-mix(in srgb, var(--cyan) 70%, transparent);
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--space-2) 70%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--space-1) 86%, transparent) 0%, color-mix(in srgb, var(--space-0) 90%, transparent) 100%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--cyan) 16%, transparent),
+    0 0 22px 2px var(--panel-glow-dim),
+    0 14px 30px var(--shadow-deep);
+  opacity: 0;
+}
+.pi-read__title {
+  position: relative;
+  margin: -.35em 0 .1em;
+  font-size: .56em;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--cyan-soft);
+  text-align: center;
+  opacity: 0;
+}
 .pi-read__row {
+  position: relative;
   display: flex;
   align-items: baseline;
   gap: .3em;
@@ -574,8 +620,45 @@
 }
 .pi-read__row > span { display: inline-block; }
 .pi-read__row .k-val, .pi-read__row .pi-v { font-variant-numeric: tabular-nums; }
-.pi-read__row.is-rule { margin-top: .25em; }
+.pi-read__row.is-rule {
+  margin-top: .1em;
+  padding-top: .55em;
+  border-top: 2px dashed color-mix(in srgb, var(--cyan) 38%, transparent);
+}
 .pi-read__row .is-end { opacity: 0; }
+/* The part's own colour beside its name: a ring for the edge, a bar for
+   the diameter -- the same inks as the circle on the left. */
+.pi-read__row .pi-key {
+  align-self: center;
+  flex: none;
+  margin-right: .1em;
+}
+.pi-key.is-ring {
+  width: .7em; height: .7em;
+  border-radius: 50%;
+  border: .13em solid var(--pg-edge);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--pg-edge) 55%, transparent);
+}
+.pi-key.is-bar {
+  width: .7em; height: .16em;
+  border-radius: .1em;
+  background: var(--pg-green);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--pg-green) 55%, transparent);
+}
+/* A value on a pill tinted with its own colour. */
+.pi-pill {
+  padding: .02em .38em .06em;
+  border-radius: .45em;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 34%, transparent);
+}
+/* The answer: the warm pill, lit. */
+.pi-pill.is-answer {
+  background: color-mix(in srgb, var(--pg-orange) 22%, transparent);
+  box-shadow:
+    inset 0 0 0 2.5px var(--pg-orange),
+    0 0 16px color-mix(in srgb, var(--pg-orange) 45%, transparent);
+}
 
 /* The drag guide: a faint dashed ring breathing out from the circle. */
 .cg__ghost {

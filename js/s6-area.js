@@ -38,7 +38,7 @@
   var A0 = -Math.PI / 2;                       /* the first fold, at the top */
 
   var dom = null, group = null, layerNodes = [];
-  var s = null, rad = null, rLbl = null, halfFill = null, folds = null;
+  var s = null, rad = null, rLbl = null, halfFill = null, folds = null, cDot = null;
   var pieces = [], rowG = null, slot = null, slider = null;
   var curN = 8;
 
@@ -93,8 +93,8 @@
         s = G.circle(group, CA, R, {});
         rad = G.line(group, CA, G.polar(CA, R, -0.15), { cls: 'is-orange' });
         rLbl = G.label(group, T('lblR'), { cls: 'is-orange is-italic', at: { x: CA.x + R / 2, y: CA.y - 30 } });
-        var centre = G.dot(group, CA, { cls: 'is-blue', r: 5 });
-        M.set(centre.g, { opacity: 1 });
+        cDot = G.dot(group, CA, { cls: 'is-blue', r: 5 });
+        M.set(cDot.g, { opacity: 1 });
         return Flow.anim(Beats.drawCircle(s, { time: 1.0 }));
       })
       .then(function () {
@@ -278,7 +278,7 @@
       .then(function () {
         /* the sectors become pieces; the plain circle underneath goes */
         buildPieces(8);
-        M.set([s.fill, s.ring, halfFill, rad, rLbl].concat(folds), { opacity: 0 });
+        M.set([s.fill, s.ring, halfFill, rad, rLbl, cDot && cDot.g].concat(folds).filter(Boolean), { opacity: 0 });
         var caps = layerNodes.slice();
         layerNodes = [];
         caps.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
@@ -460,16 +460,37 @@
   }
 
   /* ---- page 7: complete the calculation -------------------------------------------- */
+  /* The answers stand in a row that floats over the foot of the board, right
+     where the length's mark and words are. So, first, the sector count steps
+     away (it has been said) and the rectangle with its marks rises into the
+     room it leaves -- the answers then have clear sky under the picture. */
+  var CALC_RISE = 56;                          /* figure units               */
+  function makeRoomForAnswers() {
+    var marks = [rowG, brMark, brText, lenMark, lenText].filter(Boolean);
+    var caps = layerNodes.filter(function (n) { return n.classList && n.classList.contains('caption'); });
+    var tl = M.timeline({
+      willChange: marks.concat(caps), willChangeValue: 'transform, opacity',
+      revert: function () {
+        caps.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+      }
+    });
+    if (caps.length) tl.to(caps, { opacity: 0, y: -10, duration: M.dur(0.3), ease: 'power2.in' }, 0);
+    tl.to(marks, { y: -CALC_RISE, duration: M.dur(0.7), ease: 'power2.inOut' }, M.gap(0.15));
+    return Flow.anim(tl).then(function () {
+      caps.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+      layerNodes = layerNodes.filter(function (n) { return caps.indexOf(n) < 0; });
+    });
+  }
   function pageCalc() {
     var card = null;
-    return Promise.resolve()
+    return makeRoomForAnswers()
       .then(function () {
         card = W.card(dom.layer, { cls: 'card--calc card--line', left: 50, top: 2, centre: true });
         layerNodes.push(card.el);
         var r1 = card.row(T('lblAreaLB'));
         var r2 = card.row(T('lblAreaPrR'));
         M.set(card.el, { opacity: 1 });
-        var acted = K.onPhrase('a8Complete', 'calculation', function () {
+        var acted = K.onPhrase('a8Complete', 'Multiply', function () {
           return Flow.anim(Beats.cardIn(card.el))
             .then(function () { return r1.show(); })
             .then(function () { return r2.show(); });
@@ -524,7 +545,7 @@
       .then(function () {
         layerNodes.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
         layerNodes = [];
-        if (rowG) { rowG.textContent = ''; M.set(rowG, { clearProps: 'opacity' }); }
+        if (rowG) { rowG.textContent = ''; M.set(rowG, { clearProps: 'opacity,transform' }); }
         [brMark, brText, lenMark, lenText].forEach(function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); });
         semiG = G.el('g', {}, group);
         var c = { x: 255, y: 300 }, r = 150;
@@ -586,7 +607,7 @@
     group.textContent = '';
     layerNodes.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
     layerNodes = [];
-    s = null; rad = null; rLbl = null; halfFill = null; folds = null;
+    s = null; rad = null; rLbl = null; halfFill = null; folds = null; cDot = null;
     pieces = []; rowG = null; slot = null; slider = null; curN = 8;
     brMark = null; brText = null; lenMark = null; lenText = null;
   }

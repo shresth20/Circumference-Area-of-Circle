@@ -196,6 +196,12 @@ body {
   height: 100dvh;
   display: grid;
   place-items: center;
+  /* A lesson, not a document: a drag on the board (the π handle, a name,
+     the slider) must never sweep a selection highlight over the words,
+     the bubble or the readings. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .frame {
   position: relative;

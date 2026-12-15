@@ -24,7 +24,7 @@
  *      row builds from the circle:  D = r + r = 2r.
  *   8. 2r flies up and takes D's place:  C = π × 2r.
  *   9. The 2 hops over π, the × goes:  C = 2πr -- which grows into the
- *      formula, with "Circumference = 2π radius" / "= π Diameter" under
+ *      formula, with "Circumference = 2 × π × radius" / "= π × Diameter" under
  *      it, the two "=" signs one above the other.
  *
  * Every piece is SVG in the figure's 1000 x 420 units, so a letter dragged
@@ -388,7 +388,7 @@
   /* 2a. the rim, traced and named */
   function stepCircumference() {
     D.cName = nameWord(D.fig, T('lblCircumference'), T('symC'), 'is-c', { x: MID.x, y: MID.y - R0 - 32 });
-    var traced = K.onPhrase('fdCirc', 'all the way around', function () {
+    var traced = K.onPhrase('fdCirc', 'distance around', function () {
       var tr = traceRim(D.fig, MID, R0, 1.7);
       D.rim = tr.arc;
       return Flow.anim(tr.tl);
@@ -406,7 +406,7 @@
     D.dia = G.line(D.fig, { x: MID.x - R0, y: MID.y }, { x: MID.x + R0, y: MID.y }, { cls: 'is-teal' });
     D.centre = G.dot(D.fig, MID, { cls: 'is-blue', r: 5 });
     D.dName = nameWord(D.fig, T('lblDiameter'), T('symD'), 'is-d', { x: MID.x, y: MID.y + 32 });
-    var drawn = K.onPhrase('fdDia', 'straight line', function () {
+    var drawn = K.onPhrase('fdDia', 'line segment', function () {
       return Flow.anim(Beats.dotIn(D.centre)).then(function () {
         return Flow.anim(Beats.growLine(D.dia, 0.8, 'power2.inOut'));
       });
@@ -443,13 +443,13 @@
     D.keyC = put(tok(group, T('lblCLegend'), 'is-c is-key', 20), { x: MID.x + SHIFT - 92, y: 388 });
     D.keyD = put(tok(group, T('lblDLegend'), 'is-d is-key', 20), { x: MID.x + SHIFT + 112, y: 388 });
 
-    var moved = K.onPhrase('fdSplit', 'move', function () {
+    var moved = K.onPhrase('fdSplit', 'space beside', function () {
       D.dx = SHIFT;
       var tl = M.timeline({ willChange: D.fig, willChangeValue: 'transform' });
       tl.to(D.fig, { x: SHIFT, duration: M.dur(1.1), ease: 'power2.inOut' });
       return Flow.anim(tl);
     });
-    var opened = K.onPhrase('fdSplit', 'other side', function () {
+    var opened = K.onPhrase('fdSplit', 'derive', function () {
       return moved.then(function () {
         var tl = M.timeline({ willChange: D.panel, willChangeValue: 'transform, opacity' });
         tl.fromTo(D.panel, { opacity: 0, scale: 0.94, transformOrigin: '50% 50%' },
@@ -500,7 +500,7 @@
     var xEq = FRAC_X + 48 + GAP + widthOf(D.eq) / 2;
     put(D.eq, { x: xEq, y: ROW_A });
     put(D.pi, { x: xEq + widthOf(D.eq) / 2 + GAP + widthOf(D.pi) / 2, y: ROW_A });
-    var acted = K.onPhrase('fdPi', 'always', function () {
+    var acted = K.onPhrase('fdPi', 'equals', function () {
       return Flow.anim(popIn([D.eq, D.pi], 0.22)).then(function () { return Flow.anim(glow(D.pi, 1.4)); });
     });
     return Promise.all([K.say('fdPi'), acted]);
@@ -511,7 +511,7 @@
     D.times = tok(D.rowA, OP_TIMES, '');
     var list = [D.c, D.eq, D.pi, D.times, D.d];
     var pos = rowAt(list, WORK_X, ROW_A);
-    var acted = K.onPhrase('fdMove', 'moves across', function () {
+    var acted = K.onPhrase('fdMove', 'We get', function () {
       var a = { x: D.d.x, y: D.d.y }, b = pos[4];
       var ctl = { x: b.x + 40, y: a.y + 70 };
       var run = { t: 0 };
@@ -570,7 +570,7 @@
     D.rLbls.forEach(function (k) { k.px = 30 / MATH_PX; });
     D.dName.head.px = LABEL_PX / MATH_PX;
 
-    var split = K.onPhrase('fdTwoR', 'two radii', function () {
+    var split = K.onPhrase('fdTwoR', 'twice', function () {
       return Promise.all([
         Flow.anim(Beats.fadeTo(D.dia, 0.25, 0.4)),
         Flow.anim(Beats.growLine(D.rads[0], 0.55)),
@@ -579,7 +579,7 @@
         return Promise.all([Flow.anim(popIn(D.rLbls, 0.2)), Flow.anim(Beats.partPulse(D.rads, 2))]);
       });
     });
-    var row = K.onPhrase('fdTwoR', 'D = r', function () {
+    var row = K.onPhrase('fdTwoR', 'D equals', function () {
       return split.then(function () {
         return Flow.anim(flyFrom(D.dName.head, b.d, pos[0]));
       }).then(function () {
@@ -605,7 +605,7 @@
     var two = tok(D.rowA, NUM_TWO, ''), r = tok(D.rowA, T('symR'), 'is-r');
     var list = [D.c, D.eq, D.pi, D.times, two, r];
     var pos = rowAt(list, WORK_X, ROW_A, { 4: TIGHT });
-    var acted = K.onPhrase('fdSwap', 'in place of', function () {
+    var acted = K.onPhrase('fdSwap', 'We get', function () {
       put(two, D.b.two); put(r, D.b.r3);
       M.set([two.g, r.g], { opacity: 1 });
       var tl = M.timeline({ willChange: list.map(function (k) { return k.g; }).concat(D.d.g), willChangeValue: 'transform, opacity' });
@@ -637,7 +637,7 @@
     var gaps = { 2: TIGHT + 1, 3: TIGHT + 1 };
     var pos = rowAt(list, WORK_X, ROW_A, gaps);
     D.final = list; D.finalGaps = gaps;
-    var acted = K.onPhrase('fdTidy', 'number first', function () {
+    var acted = K.onPhrase('fdTidy', 'We write', function () {
       var tl = M.timeline({ willChange: list.map(function (k) { return k.g; }), willChangeValue: 'transform, opacity' });
       tl.to(D.times.t, { scale: 0.3, duration: M.dur(0.35), ease: 'power2.in' }, 0);
       tl.to(D.times.g, { opacity: 0, duration: M.dur(0.3), ease: 'power2.in' }, 0);
@@ -659,8 +659,8 @@
 
   /* 10. the formula, stood up on its own (no plate, no confetti), and under
          it the same rule in words, its two "=" signs one above the other:
-             Circumference = 2π radius
-                           = π Diameter                                   */
+             Circumference = 2 × π × radius
+                           = π × Diameter                                 */
   function stepFormula() {
     var FORM_Y = 165, SCALE = 1.45, LINE_PX = 26;
     var word = tok(D.work, T('lblCircumference'), 'is-plain', LINE_PX);
@@ -668,6 +668,14 @@
     var r1 = tok(D.work, T('lblCWordR'), 'is-plain', LINE_PX), r2 = tok(D.work, T('lblCWordD'), 'is-plain', LINE_PX);
     var y1 = FORM_Y + 82, y2 = y1 + 44, gap = 12;
     var wW = widthOf(word), wE = widthOf(eq1), wR = Math.max(widthOf(r1), widthOf(r2));
+    /* the word lines carry their × signs, so they run long: kept inside the
+       panel (458 wide) with a margin, the type set smaller if it must be */
+    var FIT_W = 416, total = wW + gap + wE + gap + wR;
+    if (total > FIT_W) {
+      var px = Math.floor(LINE_PX * FIT_W / total);
+      [word, eq1, eq2, r1, r2].forEach(function (k) { k.t.style.fontSize = px + 'px'; });
+      wW = widthOf(word); wE = widthOf(eq1); wR = Math.max(widthOf(r1), widthOf(r2));
+    }
     var eqX = WORK_X - (wW + gap + wE + gap + wR) / 2 + wW + gap + wE / 2;
     var right0 = eqX + wE / 2 + gap;
     put(word, { x: eqX - wE / 2 - gap - wW / 2, y: y1 });

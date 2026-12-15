@@ -7,10 +7,11 @@
  * Page 1. A fresh circle (outline only). "How do we measure the distance
  * all around?" -- "A ruler can't bend. Let's cut along the circle's
  * boundary and straighten it!" -- "Tap anywhere on the circle's edge to cut
- * it." The tap puts two bright ends on the rim; the cut turns to the top,
- * the boundary unrolls -- its curvature easing to nothing while its length
- * never changes -- into a straight line, and the line glides up to the
- * middle of the board.
+ * it." The cut opens exactly where the learner tapped -- two bright ends
+ * on the rim, right there -- and the boundary unrolls from that very cut,
+ * its curvature easing to nothing while its length never changes, turning
+ * level as it straightens; the line then glides up to the middle of the
+ * board.
  *
  * Page 2. "Let's measure it." A ruler comes in under the line and is
  * swept out smoothly along it -- "Keep the ruler along the line…" -- to its
@@ -128,52 +129,66 @@
     }, function (err) { off(); throw err; });
   }
 
-  /* The cut slides to the top: the ring's starting angle (where its two cut
-     ends sit) eased from the tapped angle to -90 degrees. */
-  function cutToTop(a0) {
-    var gap = 0.045;                           /* the cut, slightly open     */
-    function paint(a) {
-      s.ring.setAttribute('d', G.arcPath(C0, R, a + gap, a + G.TAU - gap));
-      var p0 = G.polar(C0, R, a + gap), p1 = G.polar(C0, R, a - gap);
+  /* The cut opens WHERE it was tapped -- it never moves: the ring parts a
+     hair's width either side of the tapped angle and the two bright ends
+     pop out there. Hands back how far that cut sits from the top (the
+     unrolling's own starting place), for unroll() to start from. */
+  var turn0 = 0;
+  function cutOpen(a0) {
+    var gap = { g: 0 };
+    function paint() {
+      s.ring.setAttribute('d', G.arcPath(C0, R, a0 + gap.g, a0 + G.TAU - gap.g));
+      var p0 = G.polar(C0, R, a0 + gap.g), p1 = G.polar(C0, R, a0 - gap.g);
       ends[0].setAttribute('cx', G.round2(p0.x)); ends[0].setAttribute('cy', G.round2(p0.y));
       ends[1].setAttribute('cx', G.round2(p1.x)); ends[1].setAttribute('cy', G.round2(p1.y));
     }
-    paint(a0);
-    M.set(ends, { opacity: 1 });
-    var top = -Math.PI / 2;
-    /* the short way round */
-    var d = top - a0;
-    while (d > Math.PI) d -= G.TAU;
-    while (d < -Math.PI) d += G.TAU;
-    if (Math.abs(d) < 0.02) return Promise.resolve();
-    var run = { a: a0 };
-    return Flow.anim(M.to(run, {
-      a: a0 + d, duration: M.dur(0.6), ease: 'power2.inOut',
-      onUpdate: function () { paint(run.a); }
-    }));
+    /* the turn from the top to the cut, the short way round */
+    turn0 = a0 + Math.PI / 2;
+    while (turn0 > Math.PI) turn0 -= G.TAU;
+    while (turn0 < -Math.PI) turn0 += G.TAU;
+    paint();
+    var tl = M.timeline({ willChange: ends, willChangeValue: 'transform, opacity' });
+    tl.fromTo(ends, { opacity: 0, scale: 0.2, transformOrigin: '50% 50%' },
+      { opacity: 1, scale: 1, duration: M.dur(0.3), ease: 'back.out(2.2)' }, 0);
+    tl.to(gap, { g: 0.045, duration: M.dur(0.35), ease: 'power2.out', onUpdate: paint }, 0);
+    return Flow.anim(tl).then(paint);
   }
 
   /* The tape drawn at a stage of its unrolling: t 0 is the circle, t 1 the
      straight line; `y` is the height of its anchor (the circle's foot, the
-     line's level). */
-  function paintTape(t, y) {
+     line's level). `turn` swings the whole shape about the circle's centre,
+     so at t 0 its open ends sit on the learner's cut. */
+  function rotAbout(c, p, a) {
+    var cs = Math.cos(a), sn = Math.sin(a), x = p.x - c.x, y = p.y - c.y;
+    return { x: c.x + x * cs - y * sn, y: c.y + x * sn + y * cs };
+  }
+  function paintTape(t, y, turn) {
     var pts = G.unrollPts({ x: B.x, y: y }, R, t, 96);
+    if (turn) pts = pts.map(function (p) { return rotAbout(C0, p, turn); });
     tape.setAttribute('d', G.pathOf(pts, true));
     var a = pts[0], b = pts[pts.length - 1];
     ends[0].setAttribute('cx', G.round2(b.x)); ends[0].setAttribute('cy', G.round2(b.y));
     ends[1].setAttribute('cx', G.round2(a.x)); ends[1].setAttribute('cy', G.round2(a.y));
   }
 
-  /* The boundary unrolls: one tween, the polyline redrawn each frame. */
+  /* The boundary unrolls from the learner's cut: one tween, the polyline
+     redrawn each frame. It starts turned so its open ends are the cut, and
+     swings level over the first part of the unrolling, while it is still
+     round enough that the turn reads as the tape opening out. */
+  var LEVEL_BY = 0.55;                         /* level by this far along    */
+  function turnAt(t) {
+    var u = Math.min(1, t / LEVEL_BY);
+    return turn0 * (1 - u * u * (3 - 2 * u));
+  }
   function unroll() {
     var run = { t: 0 };
     /* the drawn ring gives way to the tape in the same frame */
     M.set(s.ring, { opacity: 0 });
     M.set(tape, { opacity: 1 });
-    paintTape(0, B.y);
+    paintTape(0, B.y, turnAt(0));
     return Flow.anim(M.to(run, {
-      t: 1, duration: M.dur(1.8), ease: 'power2.inOut',
-      onUpdate: function () { paintTape(run.t, B.y); }
+      t: 1, duration: M.dur(2.0), ease: 'power2.inOut',
+      onUpdate: function () { paintTape(run.t, B.y, turnAt(run.t)); }
     })).then(function () { paintTape(1, B.y); });
   }
 
@@ -215,7 +230,7 @@
       .then(function () { return K.say('r2Ruler'); })
       .then(function () { return K.say('r2Tap'); })
       .then(tapToCut)
-      .then(cutToTop)
+      .then(cutOpen)
       .then(function () { return Flow.wait(SHORT); })
       .then(function () { return K.lineAway(); })
       .then(unroll)
@@ -286,13 +301,13 @@
         measureLbl = G.label(group, T('lbl22'), { at: { x: B.x, y: LINE_Y + 66 } });
         aroundLbl = G.label(group, T('lblAround'), { cls: 'is-orange', at: { x: 712, y: 150 }, anchor: 'start' });
         aroundAim = G.pointerTo(group, { x: 698, y: 150 }, G.polar(C0, R + 8, -0.2), {});
-        var marks = K.onPhrase('r4Same', '22 cm long', function () {
+        var marks = K.onPhrase('r4Same', 'So,', function () {
           return Promise.all([
             Flow.anim(Beats.fadeIn(measureMark, 0.4)),
             Flow.anim(Beats.labelIn(measureLbl))
           ]);
         });
-        var rolled = K.onPhrase('r4Same', 'So the distance', function () {
+        var rolled = K.onPhrase('r4Same', 'twenty-two', function () {
           return marks
             .then(function () { return Flow.anim(Beats.fadeTo([measureMark, measureLbl], 0, 0.3)); })
             .then(rollUp)
